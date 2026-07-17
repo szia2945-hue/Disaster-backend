@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#07070f">
+    <title>PakResQ | Pakistan</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+
+    <!-- Google Fonts - Premium Selection -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        /* =============================================
+           🎯 THEME VARIABLES
+        ============================================= */
+        :root {
+            --red:    #e11d48;
+            --red-glow: rgba(225, 29, 72, 0.3);
+            --red-light: #fb7185;
+            --green:  #22c55e;
+            --blue:   #3b82f6;
+            --orange: #f97316;
+            --gold:   #fbbf24;
+
+            /* DARK MODE (Default) */
+            --bg-body:     #07070f;
+            --bg-surface:  rgba(15, 15, 30, 0.7);
+            --bg-elevated: rgba(25, 25, 50, 0.5);
+            --bg-card:     rgba(18, 18, 35, 0.85);
+            --text-main:   #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted:  #64748b;
+            --border:      rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --shadow:      0 8px 32px rgba(0, 0, 0, 0.5);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.7);
+            --blur: blur(24px);
+            --glow-color: var(--red-glow);
+
+            /* HERO BACKGROUND OVERLAY (dark) */
+            --hero-overlay: linear-gradient(180deg, rgba(7,7,15,0.55), rgba(7,7,15,0.72));
+        }
+
+        [data-theme="light"] {
+            --bg-body:     #f0f4f8;
+            --bg-surface:  rgba(255, 255, 255, 0.7);
+            --bg-elevated: rgba(255, 255, 255, 0.4);
+            --bg-card:     rgba(255, 255, 255, 0.82);
+            --text-main:   #0f172a;
+            --text-secondary: #1e293b;
+            --text-muted:  #475569;
+            --border:      rgba(0, 0, 0, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --shadow:      0 8px 32px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.12);
+            --blur: blur(20px);
+            --glow-color: rgba(225, 29, 72, 0.15);
+
+            /* HERO BACKGROUND OVERLAY (light) */
+            --hero-overlay: linear-gradient(180deg, rgba(240,244,248,0.55), rgba(240,244,248,0.75));
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.5s, color 0.4s;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Full-page disaster background image, fixed behind everything.
+           Same photo in both themes — kept close to its natural exposure
+           (no forced brightening) with a light overlay, so it reads as a
+           clear, real photo rather than a washed-out pastel in light mode. */
+        .page-bg-image {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background-image: url('https://images.unsplash.com/photo-1741081288260-877057e3fa27?fm=jpg&q=80&w=2400&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center 30%;
+            background-repeat: no-repeat;
+            filter: saturate(1.3) contrast(1.08);
+        }
+        .page-bg-image::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(7,7,15,0.15) 0%, rgba(7,7,15,0.3) 50%, rgba(7,7,15,0.75) 100%);
+            transition: background 0.5s;
+        }
+        [data-theme="light"] .page-bg-image::after {
+            background: linear-gradient(180deg, rgba(240,244,248,0.05) 0%, rgba(240,244,248,0.15) 50%, rgba(240,244,248,0.7) 100%);
+        }
+
+        /* =============================================
+           🖼️ PREMIUM DISASTER-THEMED BACKGROUND
+        ============================================= */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* Animated gradient orbs */
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.3;
+            animation: orbFloat 18s ease-in-out infinite alternate;
+        }
+        .bg-orb.o1 {
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, #e11d48, transparent);
+            top: -200px; left: -200px;
+            animation-duration: 22s;
+        }
+        .bg-orb.o2 {
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, #f97316, transparent);
+            bottom: -150px; right: -150px;
+            animation-duration: 26s;
+            animation-delay: 3s;
+        }
+        .bg-orb.o3 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, #3b82f6, transparent);
+            top: 40%; left: 50%;
+            transform: translateX(-50%);
+            animation-duration: 20s;
+            animation-delay: 6s;
+            opacity: 0.15;
+        }
+
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(60px, -40px) scale(1.15); }
+        }
+
+        /* Scanning radar effect */
+        .radar-sweep {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 600px; height: 600px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid rgba(225, 29, 72, 0.06);
+            opacity: 0.4;
+        }
+        .radar-sweep::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 50%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #e11d48, transparent);
+            transform-origin: left center;
+            animation: radarSpin 6s linear infinite;
+            box-shadow: 0 0 20px rgba(225, 29, 72, 0.1);
+        }
+        @keyframes radarSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .radar-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid rgba(225, 29, 72, 0.05);
+            opacity: 0.5;
+        }
+        .radar-ring:nth-child(1) { width: 150px; height: 150px; }
+        .radar-ring:nth-child(2) { width: 300px; height: 300px; }
+        .radar-ring:nth-child(3) { width: 450px; height: 450px; }
+
+        /* Light mode background override */
+        [data-theme="light"] .bg-orb { opacity: 0.22; }
+        [data-theme="light"] .radar-sweep { opacity: 0.35; }
+        [data-theme="light"] .radar-ring { border-color: rgba(225, 29, 72, 0.14); }
+
+        /* =============================================
+           APP CONTAINER
+        ============================================= */
+        .app {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px 40px;
+        }
+
+        /* =============================================
+           🧭 NAVBAR — Premium Glass
+        ============================================= */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0;
+            flex-wrap: wrap;
+            gap: 12px;
+            position: sticky;
+            top: 12px;
+            z-index: 100;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 10px 20px;
+            margin-top: 12px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+        .logo-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 800;
+            font-size: 1.3rem;
+            letter-spacing: 0.3px;
+            color: var(--text-main);
+        }
+        .logo-tagline {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            font-size: 0.62rem;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .logo-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--red), #9f1239);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.95rem;
+            box-shadow: 0 0 20px var(--red-glow);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 60px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        .nav-links a:hover {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border-color: var(--glass-border);
+        }
+        .nav-links a.active {
+            color: var(--red);
+            border-color: var(--red-glow);
+            background: rgba(225, 29, 72, 0.08);
+        }
+        .nav-links a i { margin-right: 6px; font-size: 0.75rem; }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .theme-toggle {
+            background: var(--bg-elevated);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            padding: 5px 12px 5px 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-main);
+            transition: 0.3s;
+        }
+        .theme-toggle:hover { box-shadow: var(--shadow-hover); }
+        .toggle-track {
+            width: 32px; height: 18px;
+            background: var(--border);
+            border-radius: 40px;
+            position: relative;
+            transition: 0.3s;
+        }
+        .toggle-track::after {
+            content: '';
+            width: 12px; height: 12px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px; left: 3px;
+            transition: 0.3s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        [data-theme="dark"] .toggle-track { background: var(--blue); }
+        [data-theme="dark"] .toggle-track::after { transform: translateX(14px); }
+
+        .lang-sel {
+            background: var(--bg-elevated);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            padding: 5px 14px;
+            color: var(--text-main);
+            font-size: 0.72rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .lang-sel option { background: var(--bg-body); color: var(--text-main); }
+
+        /* =============================================
+           🎯 HERO — Premium Section (with disaster bg image)
+        ============================================= */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 72px 48px 52px;
+            margin: 16px 0 24px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            min-height: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Text-readability gradient — a soft vignette behind the copy only,
+           not a flat box, so the disaster photo stays visible everywhere else */
+        .hero::before{
+            content:'';
+            position:absolute;
+            inset:0;
+            background: radial-gradient(ellipse 90% 70% at center, rgba(7,7,15,0.35) 0%, rgba(7,7,15,0.08) 65%, transparent 100%);
+            pointer-events:none;
+            transition: background 0.5s;
+        }
+        [data-theme="light"] .hero::before {
+            background: radial-gradient(ellipse 90% 70% at center, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.1) 65%, transparent 100%);
+        }
+        .hero::after{
+            content:'';
+            position:absolute;
+            inset:0;
+            background:radial-gradient(circle at top right,rgba(255,59,59,.20),transparent 50%);
+            animation:pulse 8s infinite;
+            pointer-events:none;
+        }
+        .hero>* { position: relative; z-index: 2; }
+        @keyframes pulse{50%{transform:scale(1.15);opacity:.65;}}
+
+        .hero h1, .hero p, .hero .sub {
+            text-shadow: 0 2px 30px rgba(0,0,0,0.6), 0 1px 8px rgba(0,0,0,0.5);
+        }
+        [data-theme="light"] .hero h1,
+        [data-theme="light"] .hero p,
+        [data-theme="light"] .hero .sub {
+            text-shadow: 0 2px 24px rgba(255,255,255,0.7), 0 1px 8px rgba(255,255,255,0.6);
+        }
+
+        .hero .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(225, 29, 72, 0.18);
+            border: 1px solid rgba(225, 29, 72, 0.4);
+            backdrop-filter: blur(8px);
+            color: var(--red-light);
+            padding: 6px 24px;
+            border-radius: 60px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+        .hero h1 {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-size: clamp(2.8rem, 6.5vw, 4.6rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            margin-bottom: 8px;
+            line-height: 1.05;
+            color: #ffffff;
+        }
+        [data-theme="light"] .hero h1 { color: #0f172a; }
+        .hero h1 .highlight { color: var(--red); position: relative; }
+        .hero h1 .highlight::after {
+            content: '';
+            position: absolute;
+            bottom: 2px; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--red), var(--orange));
+            border-radius: 4px;
+            opacity: 0.7;
+        }
+        .hero .sub {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--green);
+            margin-bottom: 14px;
+            letter-spacing: 0.3px;
+        }
+        .hero p {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #e2e8f0;
+            max-width: 620px;
+            margin: 6px auto 0;
+            line-height: 1.7;
+        }
+        [data-theme="light"] .hero p { color: #1e293b; }
+
+        /* =============================================
+           📊 STATS GRID
+        ============================================= */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 18px 22px 16px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--red), var(--orange), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        .stat-card:hover::before { opacity: 1; }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(225, 29, 72, 0.2);
+        }
+        .stat-card .label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .stat-card .value {
+            font-family: 'JetBrains Mono', 'Space Grotesk', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 2px 0 2px;
+            background: linear-gradient(135deg, var(--red), var(--orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .stat-card .change {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--green);
+        }
+        .stat-card .sub-text {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* =============================================
+           ⚡ QUICK ACCESS
+        ============================================= */
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title .line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+        .quick-item {
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 16px 18px 14px;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+        .quick-item:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(225, 29, 72, 0.25);
+        }
+        .quick-item .qi-icon { font-size: 1.2rem; }
+        .quick-item .qi-title {
+            font-weight: 700;
+            font-size: 0.85rem;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .quick-item .qi-desc {
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+        .quick-item .qi-arrow {
+            font-size: 0.65rem;
+            color: var(--red);
+            opacity: 0;
+            transform: translateX(-6px);
+            transition: 0.3s;
+            margin-top: 4px;
+            font-weight: 700;
+        }
+        .quick-item:hover .qi-arrow { opacity: 1; transform: translateX(0); }
+
+        /* =============================================
+           🚨 RESCUE BADGE
+        ============================================= */
+        .rescue-badge {
+            text-align: center;
+            margin-top: 6px;
+            padding: 14px 20px;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            box-shadow: var(--shadow);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.05rem;
+            letter-spacing: 1px;
+            color: var(--red);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+        .rescue-badge:hover {
+            border-color: var(--red);
+            box-shadow: var(--shadow-hover);
+            transform: scale(1.01);
+        }
+        .rescue-badge i {
+            font-size: 1.2rem;
+            animation: pulseIcon 2s ease-in-out infinite;
+        }
+        @keyframes pulseIcon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* =============================================
+           🍞 TOAST
+        ============================================= */
+        .toast {
+            position: fixed;
+            bottom: 24px; right: 24px;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow-hover);
+            z-index: 9999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-weight: 500;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            max-width: 340px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+        /* =============================================
+           📱 RESPONSIVE
+        ============================================= */
+        @media (max-width: 768px) {
+            .app { padding: 0 14px 32px; }
+            .navbar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px; margin-top: 8px; border-radius: 16px; }
+            .nav-links { justify-content: center; gap: 2px; }
+            .nav-links a { font-size: 0.7rem; padding: 5px 10px; }
+            .nav-actions { justify-content: center; flex-wrap: wrap; }
+            .hero { padding: 40px 18px 28px; min-height: 360px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .quick-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .rescue-badge { font-size: 0.85rem; padding: 10px 16px; border-radius: 40px; }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .quick-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2.2rem; }
+            .hero .badge { font-size: 0.6rem; padding: 3px 14px; }
+        }
+
+        /* =============================================
+           🎯 DETECTION BANNER
+        ============================================= */
+        .detection-banner {
+            background: var(--bg-elevated);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 14px 20px;
+            margin-top: 18px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            text-align: left;
+            transition: all 0.4s;
+        }
+        .detection-banner.show { display: flex; }
+        .detection-banner.safe { border-left: 4px solid var(--green); }
+        .detection-banner:not(.safe) { border-left: 4px solid var(--red); }
+        .db-left { display: flex; align-items: center; gap: 14px; }
+        .db-icon { font-size: 1.6rem; }
+        .db-title { font-weight: 700; font-size: 0.88rem; color: var(--text-main); }
+        .db-meta { font-size: 0.72rem; color: var(--text-secondary); }
+        .db-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .db-btn {
+            padding: 5px 16px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.7rem;
+            text-decoration: none;
+            border: 1px solid var(--glass-border);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            transition: 0.3s;
+        }
+        .db-btn:hover { background: var(--bg-elevated); border-color: var(--red); }
+
+        /* =============================================
+           FOOTER
+        ============================================= */
+        .footer {
+            text-align: center;
+            padding: 20px 0 4px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            margin-top: 20px;
+            letter-spacing: 0.3px;
+        }
+        .footer span { color: var(--red); font-weight: 700; }
+        .footer .love { color: var(--red); display: inline-block; animation: heartBeat 1.5s infinite; }
+        @keyframes heartBeat { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+    </style>
+</head>
+<body>
+
+<!-- ===== FULL PAGE DISASTER BACKGROUND IMAGE ===== -->
+<div class="page-bg-image"></div>
+
+<!-- ===== BACKGROUND LAYER ===== -->
+<div class="bg-layer">
+    <div class="bg-orb o1"></div>
+    <div class="bg-orb o2"></div>
+    <div class="bg-orb o3"></div>
+    <div class="radar-sweep">
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+    </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app">
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <div class="logo-icon">🛡️</div>
+            <div class="logo-text">
+                <span data-i18n="logo" class="logo-name">PakResQ</span>
+                <span class="logo-tagline">Pakistan Rescue &amp; Response</span>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="/" class="active" data-i18n="nav-home"><i class="fas fa-home"></i> Home</a>
+            <a href="/detect" data-i18n="nav-detect"><i class="fas fa-camera"></i> Detect</a>
+            <a href="/dashboard" data-i18n="nav-dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="/emergency" data-i18n="nav-sos"><i class="fas fa-life-ring"></i> SOS</a>
+            <a href="/sensors" data-i18n="nav-sensors"><i class="fas fa-microchip"></i> Sensors</a>
+            <a href="/fristaid" data-i18n="nav-firstaid"><i class="fas fa-first-aid"></i> First Aid</a>
+        </div>
+        <div class="nav-actions">
+            <div class="theme-toggle" id="themeToggle">
+                <span id="themeLabel">🌙 Dark</span>
+                <div class="toggle-track"></div>
+            </div>
+            <select class="lang-sel" id="langSelect" onchange="changeLanguage(this.value)">
+                <option value="en">🇬🇧 English</option>
+                <option value="ur">🇵🇰 اردو</option>
+                <option value="ps">🇵🇰 پښتو</option>
+                <option value="sd">🇵🇰 سنڌي</option>
+                <option value="pnb">🇵🇰 پنجابی</option>
+            </select>
+        </div>
+    </nav>
+
+    <!-- ===== HERO ===== -->
+    <div class="hero">
+        <div class="badge" data-i18n="hero-badge">🚨 AI-Powered Disaster Response — Pakistan</div>
+        <h1>
+            <span data-i18n="hero-title-1">PakResQ</span>
+        </h1>
+        <div class="sub" data-i18n="hero-sub">Protecting Pakistan from Natural Disasters</div>
+        <p data-i18n="hero-desc">Real-time disaster detection using Computer Vision & Machine Learning. Automated alerts to NDMA, Rescue 1122, Army and all emergency services.</p>
+
+        <!-- Detection Banner -->
+        <div class="detection-banner" id="detectionBanner">
+            <div class="db-left">
+                <span class="db-icon" id="dbIcon">🚨</span>
+                <div>
+                    <div class="db-title" id="dbTitle">—</div>
+                    <div class="db-meta" id="dbMeta">—</div>
+                </div>
+            </div>
+            <div class="db-actions">
+                <a href="/dashboard" class="db-btn" data-i18n="db-dashboard">📊 Dashboard</a>
+                <a href="/fristaid" class="db-btn" data-i18n="db-firstaid">🩺 First Aid</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== STATS ===== -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="label" data-i18n="stat-accuracy">Detection Accuracy</div>
+            <div class="value" id="statAccuracy">98.7%</div>
+            <div class="change">↑ +2.4% this week</div>
+        </div>
+        <div class="stat-card">
+            <div class="label" data-i18n="stat-alerts">Active Alerts</div>
+            <div class="value" id="statAlerts">0</div>
+            <div class="sub-text" data-i18n="stat-alerts-sub">Live emergencies</div>
+        </div>
+        <div class="stat-card">
+            <div class="label" data-i18n="stat-helped">People Helped</div>
+            <div class="value">10,247</div>
+            <div class="sub-text">Across Pakistan</div>
+        </div>
+        <div class="stat-card">
+            <div class="label" data-i18n="stat-response">Avg. Response Time</div>
+            <div class="value">&lt;2s</div>
+            <div class="sub-text" data-i18n="stat-response-sub">Real-time alerts</div>
+        </div>
+    </div>
+
+    <!-- ===== QUICK ACCESS ===== -->
+    <div class="section-title" data-i18n="quick-title">
+        <span>⚡ Quick Access</span>
+        <span class="line"></span>
+    </div>
+    <div class="quick-grid">
+        <a href="/detect" class="quick-item">
+            <span class="qi-icon">📸</span>
+            <span class="qi-title" data-i18n="quick-detect">Detect Disaster</span>
+            <span class="qi-desc" data-i18n="quick-detect-desc">Upload / live capture</span>
+            <span class="qi-arrow">→</span>
+        </a>
+        <a href="/dashboard" class="quick-item">
+            <span class="qi-icon">📊</span>
+            <span class="qi-title" data-i18n="quick-dashboard">Live Dashboard</span>
+            <span class="qi-desc" data-i18n="quick-dashboard-desc">Real-time monitoring</span>
+            <span class="qi-arrow">→</span>
+        </a>
+        <a href="/storm" class="quick-item">
+            <span class="qi-icon">🌤️</span>
+            <span class="qi-title" data-i18n="quick-weather">Weather & Storm</span>
+            <span class="qi-desc" data-i18n="quick-weather-desc">Live weather updates</span>
+            <span class="qi-arrow">→</span>
+        </a>
+        <a href="/nearby" class="quick-item">
+            <span class="qi-icon">🏥</span>
+            <span class="qi-title" data-i18n="quick-shelters">Nearby Shelters</span>
+            <span class="qi-desc" data-i18n="quick-shelters-desc">Find safe places</span>
+            <span class="qi-arrow">→</span>
+        </a>
+        <a href="/fristaid" class="quick-item">
+            <span class="qi-icon">🩺</span>
+            <span class="qi-title" data-i18n="quick-firstaid">First Aid Guide</span>
+            <span class="qi-desc" data-i18n="quick-firstaid-desc">Emergency help</span>
+            <span class="qi-arrow">→</span>
+        </a>
+        <a href="/emergency" class="quick-item">
+            <span class="qi-icon">📞</span>
+            <span class="qi-title" data-i18n="quick-contacts">Emergency Contacts</span>
+            <span class="qi-desc" data-i18n="quick-contacts-desc">Call emergency services</span>
+            <span class="qi-arrow">→</span>
+        </a>
+    </div>
+
+    <!-- ===== RESCUE 1122 BADGE ===== -->
+    <div class="rescue-badge">
+        <i class="fas fa-phone-volume"></i>
+        <span data-i18n="rescue-text">🚨 RESCUE 1122</span>
+        <span style="font-size:0.6rem; color:var(--text-muted); font-weight:400;">— Emergency Helpline</span>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <div class="footer">
+        © 2024 <span>PakResQ</span> — <span data-i18n="footer-text">AI-Powered Disaster Response | Protecting Pakistan</span>
+        <span style="margin-left:8px; font-size:0.65rem;" class="love">❤️</span>
+    </div>
+
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast">
+    <span class="toast-dot" id="toastDot"></span>
+    <span id="toastMsg">Welcome!</span>
+</div>
+
+<script>
+// ============================================
+// 🍞 TOAST
+// ============================================
+function showToast(msg, color) {
+    const t = document.getElementById('toast');
+    const td = document.getElementById('toastDot');
+    document.getElementById('toastMsg').textContent = msg;
+    td.style.background = color || '#e11d48';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ============================================
+// 🌓 THEME
+// ============================================
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    const label = document.getElementById('themeLabel');
+    label.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#07070f' : '#f0f4f8';
+}
+
+function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'light' ? 'dark' : 'light');
+}
+
+const savedTheme = localStorage.getItem('theme') || 'dark';
+applyTheme(savedTheme);
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+// ============================================
+// 🌐 FULL MULTI-LANGUAGE SUPPORT
+// ============================================
+const translations = {
+    en: {
+        logo: 'PakResQ',
+        'nav-home': 'Home',
+        'nav-detect': 'Detect',
+        'nav-dashboard': 'Dashboard',
+        'nav-sos': 'SOS',
+        'nav-sensors': 'Sensors',
+        'nav-firstaid': 'First Aid',
+        'hero-badge': '🚨 AI-Powered Disaster Response — Pakistan',
+        'hero-title-1': 'PakResQ',
+        'hero-sub': 'Protecting Pakistan from Natural Disasters',
+        'hero-desc': 'Real-time disaster detection using Computer Vision & Machine Learning. Automated alerts to NDMA, Rescue 1122, Army and all emergency services.',
+        'db-dashboard': '📊 Dashboard',
+        'db-firstaid': '🩺 First Aid',
+        'stat-accuracy': 'Detection Accuracy',
+        'stat-alerts': 'Active Alerts',
+        'stat-alerts-sub': 'Live emergencies',
+        'stat-helped': 'People Helped',
+        'stat-response': 'Avg. Response Time',
+        'stat-response-sub': 'Real-time alerts',
+        'quick-title': '⚡ Quick Access',
+        'quick-detect': 'Detect Disaster',
+        'quick-detect-desc': 'Upload / live capture',
+        'quick-dashboard': 'Live Dashboard',
+        'quick-dashboard-desc': 'Real-time monitoring',
+        'quick-weather': 'Weather & Storm',
+        'quick-weather-desc': 'Live weather updates',
+        'quick-shelters': 'Nearby Shelters',
+        'quick-shelters-desc': 'Find safe places',
+        'quick-firstaid': 'First Aid Guide',
+        'quick-firstaid-desc': 'Emergency help',
+        'quick-contacts': 'Emergency Contacts',
+        'quick-contacts-desc': 'Call emergency services',
+        'rescue-text': '🚨 RESCUE 1122',
+        'footer-text': 'AI-Powered Disaster Response | Protecting Pakistan'
+    },
+    ur: {
+        logo: 'PakResQ',
+        'nav-home': 'ہوم',
+        'nav-detect': 'ڈیٹیکٹ',
+        'nav-dashboard': 'ڈیش بورڈ',
+        'nav-sos': 'ایس او ایس',
+        'nav-sensors': 'سینسرز',
+        'nav-firstaid': 'ابتدائی طبی امداد',
+        'hero-badge': '🚨 مصنوعی ذہانت سے چلنے والا ڈیزاسٹر رسپانس — پاکستان',
+        'hero-title-1': 'PakResQ',
+        'hero-sub': 'پاکستان کو قدرتی آفات سے بچانا',
+        'hero-desc': 'کمپیوٹر ویژن اور مشین لرننگ کے ذریعے حقیقی وقت میں آفات کا پتہ لگانا۔ این ڈی ایم اے، ریسکیو 1122، آرمی اور تمام ہنگامی خدمات کو خودکار الرٹس۔',
+        'db-dashboard': '📊 ڈیش بورڈ',
+        'db-firstaid': '🩺 ابتدائی طبی امداد',
+        'stat-accuracy': 'درست پتہ لگانا',
+        'stat-alerts': 'فعال الرٹس',
+        'stat-alerts-sub': 'لائیو ہنگامی صورتحال',
+        'stat-helped': 'مدد کیے گئے لوگ',
+        'stat-response': 'اوسط جوابی وقت',
+        'stat-response-sub': 'حقیقی وقت کے الرٹس',
+        'quick-title': '⚡ فوری رسائی',
+        'quick-detect': 'آفت کا پتہ لگائیں',
+        'quick-detect-desc': 'اپ لوڈ / لائیو کیپچر',
+        'quick-dashboard': 'لائیو ڈیش بورڈ',
+        'quick-dashboard-desc': 'حقیقی وقت کی نگرانی',
+        'quick-weather': 'موسم اور طوفان',
+        'quick-weather-desc': 'لائیو موسم کی تازہ کاریاں',
+        'quick-shelters': 'قریبی پناہ گاہیں',
+        'quick-shelters-desc': 'محفوظ جگہیں تلاش کریں',
+        'quick-firstaid': 'ابتدائی طبی امداد',
+        'quick-firstaid-desc': 'ہنگامی مدد',
+        'quick-contacts': 'ہنگامی رابطے',
+        'quick-contacts-desc': 'ہنگامی خدمات کو کال کریں',
+        'rescue-text': '🚨 ریسکیو 1122',
+        'footer-text': 'مصنوعی ذہانت سے چلنے والا ڈیزاسٹر رسپانس | پاکستان کی حفاظت'
+    },
+    ps: {
+        logo: 'PakResQ',
+        'nav-home': 'کور',
+        'nav-detect': 'پیژندنه',
+        'nav-dashboard': 'ډشبورډ',
+        'nav-sos': 'SOS',
+        'nav-sensors': 'سینسرونه',
+        'nav-firstaid': 'لومړنۍ مرسته',
+        'hero-badge': '🚨 د مصنوعي استخباراتو پر بنسټ د آفت غبرګون — پاکستان',
+        'hero-title-1': 'PakResQ',
+        'hero-sub': 'د پاکستان ساتنه د طبیعي آفتونو څخه',
+        'hero-desc': 'د کمپیوټر لید او ماشین زده کړې په کارولو سره د آفتونو ریښتیني وخت کشف. NDMA، ریسکیو 1122، اردو او ټولو بیړنیو خدماتو ته اتوماتیک خبرتیاوې.',
+        'db-dashboard': '📊 ډشبورډ',
+        'db-firstaid': '🩺 لومړنۍ مرسته',
+        'stat-accuracy': 'د کشف دقت',
+        'stat-alerts': 'فعال خبرتیاوې',
+        'stat-alerts-sub': 'ژوندۍ بیړني حالتونه',
+        'stat-helped': 'مرسته شوي خلک',
+        'stat-response': 'اوسط ځواب وخت',
+        'stat-response-sub': 'ریښتیني وخت خبرتیاوې',
+        'quick-title': '⚡ چټک لاسرسی',
+        'quick-detect': 'آفت کشف کړئ',
+        'quick-detect-desc': 'اپلوډ / ژوندی نیول',
+        'quick-dashboard': 'ژوندی ډشبورډ',
+        'quick-dashboard-desc': 'ریښتیني وخت څارنه',
+        'quick-weather': 'هوا او طوفان',
+        'quick-weather-desc': 'ژوندی هوا تازه معلومات',
+        'quick-shelters': 'نږدې پناه ځایونه',
+        'quick-shelters-desc': 'خوندي ځایونه ومومئ',
+        'quick-firstaid': 'لومړنۍ مرسته',
+        'quick-firstaid-desc': 'بیړنۍ مرسته',
+        'quick-contacts': 'بیړني اړیکې',
+        'quick-contacts-desc': 'بیړنیو خدماتو ته زنګ ووهئ',
+        'rescue-text': '🚨 ریسکیو 1122',
+        'footer-text': 'د مصنوعي استخباراتو پر بنسټ د آفت غبرګون | د پاکستان ساتنه'
+    },
+    sd: {
+        logo: 'PakResQ',
+        'nav-home': 'گهر',
+        'nav-detect': 'ڳولي',
+        'nav-dashboard': 'ڊيش بورڊ',
+        'nav-sos': 'SOS',
+        'nav-sensors': 'سينسرز',
+        'nav-firstaid': 'ابتدائي طبي امداد',
+        'hero-badge': '🚨 AI سان هلندڙ آفت جي جوابي ڪارروائي — پاڪستان',
+        'hero-title-1': 'PakResQ',
+        'hero-sub': 'پاڪستان کي قدرتي آفتن کان بچائڻ',
+        'hero-desc': 'ڪمپيوٽر وژن ۽ مشين لرننگ ذريعي حقيقي وقت ۾ آفتن جي سڃاڻپ. NDMA، ريسڪيو 1122، آرمي ۽ سڀني ايمرجنسي خدمتن کي خودڪار اطلاعون.',
+        'db-dashboard': '📊 ڊيش بورڊ',
+        'db-firstaid': '🩺 ابتدائي طبي امداد',
+        'stat-accuracy': 'درست سڃاڻپ',
+        'stat-alerts': 'فعال اطلاعون',
+        'stat-alerts-sub': 'لائيو ايمرجنسي حالتون',
+        'stat-helped': 'مدد ڪيل ماڻهو',
+        'stat-response': 'سراسري جوابي وقت',
+        'stat-response-sub': 'حقيقي وقت جي اطلاعن',
+        'quick-title': '⚡ تڪڙي رسائي',
+        'quick-detect': 'آفت ڳولي',
+        'quick-detect-desc': 'اپلوڊ / لائيو ڪيپچر',
+        'quick-dashboard': 'لائيو ڊيش بورڊ',
+        'quick-dashboard-desc': 'حقيقي وقت جي نگراني',
+        'quick-weather': 'موسم ۽ طوفان',
+        'quick-weather-desc': 'لائيو موسم جي تازه ڪاري',
+        'quick-shelters': 'ويجھي پناهه گاهه',
+        'quick-shelters-desc': 'محفوظ جايون ڳوليو',
+        'quick-firstaid': 'ابتدائي طبي امداد',
+        'quick-firstaid-desc': 'ايمرجنسي مدد',
+        'quick-contacts': 'ايمرجنسي رابطا',
+        'quick-contacts-desc': 'ايمرجنسي خدمتن کي ڪال ڪريو',
+        'rescue-text': '🚨 ريسڪيو 1122',
+        'footer-text': 'AI سان هلندڙ آفت جي جوابي ڪارروائي | پاڪستان جي حفاظت'
+    },
+    pnb: {
+        logo: 'PakResQ',
+        'nav-home': 'گھر',
+        'nav-detect': 'ڈیٹیکٹ',
+        'nav-dashboard': 'ڈیش بورڈ',
+        'nav-sos': 'ایس او ایس',
+        'nav-sensors': 'سینسرز',
+        'nav-firstaid': 'پہلی امداد',
+        'hero-badge': '🚨 AI نال چلن والا ڈیزاسٹر رسپانس — پاکستان',
+        'hero-title-1': 'PakResQ',
+        'hero-sub': 'پاکستان نوں قدرتی آفتاں توں بچانا',
+        'hero-desc': 'کمپیوٹر وژن تے مشین لرننگ نال حقیقی وقت چ آفتاں دا پتہ لانا۔ NDMA، ریسکیو 1122، آرمی تے تمام ہنگامی خدمات نوں خودکار الرٹس۔',
+        'db-dashboard': '📊 ڈیش بورڈ',
+        'db-firstaid': '🩺 پہلی امداد',
+        'stat-accuracy': 'درست پتہ لانا',
+        'stat-alerts': 'فعال الرٹس',
+        'stat-alerts-sub': 'لائیو ہنگامی حالات',
+        'stat-helped': 'مدد کیتے گئے لوک',
+        'stat-response': 'اوسط جوابی ویلہ',
+        'stat-response-sub': 'حقیقی وقت دے الرٹس',
+        'quick-title': '⚡ فوری رسائی',
+        'quick-detect': 'آفت دا پتہ لاؤ',
+        'quick-detect-desc': 'اپ لوڈ / لائیو کیپچر',
+        'quick-dashboard': 'لائیو ڈیش بورڈ',
+        'quick-dashboard-desc': 'حقیقی وقت دی نگرانی',
+        'quick-weather': 'موسم تے طوفان',
+        'quick-weather-desc': 'لائیو موسم دی تازہ کاریاں',
+        'quick-shelters': 'نیڑے پناہ گاہاں',
+        'quick-shelters-desc': 'محفوظ تھانواں لبھو',
+        'quick-firstaid': 'پہلی امداد',
+        'quick-firstaid-desc': 'ہنگامی مدد',
+        'quick-contacts': 'ہنگامی رابطے',
+        'quick-contacts-desc': 'ہنگامی خدمات نوں کال کرو',
+        'rescue-text': '🚨 ریسکیو 1122',
+        'footer-text': 'AI نال چلن والا ڈیزاسٹر رسپانس | پاکستان دی حفاظت'
+    }
+};
+
+function changeLanguage(lang) {
+    const elements = document.querySelectorAll('[data-i18n]');
+    elements.forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[lang] && translations[lang][key]) {
+            el.textContent = translations[lang][key];
+        } else if (translations['en'][key]) {
+            el.textContent = translations['en'][key];
+        }
+    });
+    localStorage.setItem('lang', lang);
+    document.documentElement.lang = lang;
+    document.getElementById('langSelect').value = lang;
+    showToast(`🌐 Language changed to ${lang.toUpperCase()}`, '#3b82f6');
+}
+
+// Load saved language
+const savedLang = localStorage.getItem('lang') || 'en';
+document.getElementById('langSelect').value = savedLang;
+changeLanguage(savedLang);
+
+// ============================================
+// 📊 LIVE STATS
+// ============================================
+async function loadStats() {
+    try {
+        const resp = await fetch('/dashboard-data');
+        const alerts = await resp.json();
+        document.getElementById('statAlerts').textContent = alerts.length || 0;
+    } catch(e) {
+        // Silent fail — stats still show default
+    }
+}
+
+// ============================================
+// 🎯 DETECTION BANNER
+// ============================================
+function showDetectionBanner() {
+    const raw = localStorage.getItem('lastDetection');
+    if (!raw) return;
+    try {
+        const d = JSON.parse(raw);
+        const EMOJIS = { fire:'🔥', flood:'🌊', earthquake:'🏚️', cyclone:'🌀', normal:'✅' };
+        const banner = document.getElementById('detectionBanner');
+        document.getElementById('dbIcon').textContent = EMOJIS[d.disaster_type] || '🚨';
+        document.getElementById('dbTitle').textContent = d.alert_needed
+            ? `⚠️ Last Detection: ${d.disaster} — ${d.severity_display}`
+            : `✅ Last Detection: No disaster — System safe`;
+        document.getElementById('dbMeta').textContent = `Confidence: ${d.confidence}% | ${d.detected_at || 'recently'}`;
+        banner.className = d.alert_needed ? 'detection-banner show' : 'detection-banner show safe';
+    } catch(e) {}
+}
+
+// ============================================
+// 📱 PWA INSTALL
+// ============================================
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+});
+
+// ============================================
+// 🚀 INIT
+// ============================================
+showDetectionBanner();
+loadStats();
+setInterval(loadStats, 15000);
+setTimeout(() => showToast('🚀 PakResQ — System Ready', '#22c55e'), 1000);
+
+// ============================================
+// SERVICE WORKER
+// ============================================
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+        try {
+            const reg = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+            console.log('✅ SW registered:', reg.scope);
+        } catch (err) {
+            console.error('❌ SW registration failed:', err);
+        }
+    });
+}
+</script>
+</body>
+</html>

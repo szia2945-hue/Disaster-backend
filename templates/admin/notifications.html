@@ -1,0 +1,64 @@
+{% extends "admin/_base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notification Center{% endblock %}
+{% block content %}
+
+<div style="display:grid; grid-template-columns: 1fr 320px; gap:1.2rem;" class="notif-grid">
+    <div class="panel">
+        <div class="panel-header"><span>Recent Broadcasts ({{ notifications|length }})</span></div>
+        <table>
+            <thead><tr><th>Title</th><th>Severity</th><th>Sent by</th><th>When</th></tr></thead>
+            <tbody>
+            {% for n in notifications %}
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">{{ n.title }}</div>
+                        <div style="color:#888; font-size:0.78rem; margin-top:0.15rem;">{{ n.message }}</div>
+                    </td>
+                    <td><span class="badge {{ 'critical' if n.severity=='Critical' else ('warning' if n.severity=='Warning' else 'info') }}">{{ n.severity }}</span></td>
+                    <td style="color:#888; font-size:0.78rem;">{{ n.created_by or '—' }}</td>
+                    <td style="color:#888; font-size:0.78rem;">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="empty-state">No notifications sent yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel" style="padding:1.2rem; height:fit-content;">
+        <div style="font-weight:700; font-size:0.9rem; margin-bottom:1rem;">Broadcast Notification</div>
+        <div class="form-row"><label>Title</label><input id="nTitle" placeholder="e.g. Flood warning - Sindh"></div>
+        <div class="form-row"><label>Message</label><textarea id="nMessage" rows="4" placeholder="Details..."></textarea></div>
+        <div class="form-row">
+            <label>Severity</label>
+            <select id="nSeverity"><option>Info</option><option>Warning</option><option>Critical</option></select>
+        </div>
+        <button class="btn primary" style="width:100%;" onclick="sendNotification()">Send Broadcast</button>
+        <div id="notifMsg" style="font-size:0.78rem; color:#e94560; margin-top:0.6rem;"></div>
+    </div>
+</div>
+
+{% endblock %}
+{% block extra_style %}
+@media (max-width: 860px){ .notif-grid { grid-template-columns: 1fr !important; } }
+{% endblock %}
+{% block extra_script %}
+async function sendNotification(){
+    const title = document.getElementById('nTitle').value.trim();
+    const message = document.getElementById('nMessage').value.trim();
+    const severity = document.getElementById('nSeverity').value;
+    const msg = document.getElementById('notifMsg');
+    msg.textContent = '';
+
+    if(!title || !message){ msg.textContent = 'Title and message are required.'; return; }
+
+    const res = await fetch('/api/admin/notifications', {
+        method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN},
+        body: JSON.stringify({ title, message, severity })
+    });
+    const data = await res.json();
+    if(!res.ok){ msg.textContent = data.error || 'Failed to send.'; return; }
+    window.location.reload();
+}
+{% endblock %}

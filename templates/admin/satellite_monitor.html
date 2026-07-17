@@ -1,0 +1,78 @@
+{% extends "admin/_base.html" %}
+{% block title %}Satellite Monitor{% endblock %}
+{% block page_title %}Satellite Monitor{% endblock %}
+{% block content %}
+
+<div class="stats-grid" id="satStats">
+    <div class="stat-card"><div class="s-val" id="satFires">—</div><div class="s-lbl">🔥 Fires</div></div>
+    <div class="stat-card"><div class="s-val" id="satQuakes">—</div><div class="s-lbl">🏚️ Earthquakes</div></div>
+    <div class="stat-card"><div class="s-val" id="satFloods">—</div><div class="s-lbl">🌊 Floods</div></div>
+    <div class="stat-card"><div class="s-val" id="satCyclones">—</div><div class="s-lbl">🌀 Cyclones</div></div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <span>Detected Events</span>
+        <button class="btn small" onclick="loadSatellite()"><i class="fas fa-sync-alt"></i> Refresh</button>
+    </div>
+    <table>
+        <thead><tr><th>Type</th><th>Location</th><th>Magnitude / Detail</th><th>Source</th><th>Time</th></tr></thead>
+        <tbody id="satBody">
+            <tr><td colspan="5" class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading satellite feed...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+{% block extra_script %}
+const SAT_ICON = { fire:'🔥', earthquake:'🏚️', flood:'🌊', cyclone:'🌀' };
+
+async function loadSatellite(){
+    const tbody = document.getElementById('satBody');
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading satellite feed...</td></tr>';
+    try{
+        const res = await fetch('/satellite-data');
+        const data = await res.json();
+
+        if(data.error){
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">⚠️ Satellite module not available: ${data.error}</td></tr>`;
+            document.getElementById('satFires').textContent = '0';
+            document.getElementById('satQuakes').textContent = '0';
+            document.getElementById('satFloods').textContent = '0';
+            document.getElementById('satCyclones').textContent = '0';
+            return;
+        }
+
+        document.getElementById('satFires').textContent = (data.fires || []).length;
+        document.getElementById('satQuakes').textContent = (data.earthquakes || []).length;
+        document.getElementById('satFloods').textContent = (data.floods || []).length;
+        document.getElementById('satCyclones').textContent = (data.cyclones || []).length;
+
+        const all = (data.disasters && data.disasters.length ? data.disasters : [
+            ...(data.fires || []).map(x => ({...x, type:'fire'})),
+            ...(data.earthquakes || []).map(x => ({...x, type:'earthquake'})),
+            ...(data.floods || []).map(x => ({...x, type:'flood'})),
+            ...(data.cyclones || []).map(x => ({...x, type:'cyclone'})),
+        ]);
+
+        if(all.length === 0){
+            tbody.innerHTML = '<tr><td colspan="5" class="empty-state">✅ No satellite-detected events right now.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = all.map(e => `
+            <tr>
+                <td>${SAT_ICON[e.type] || '📡'} ${(e.type || 'event').toUpperCase()}</td>
+                <td>${e.location || e.place || (e.lat && e.lng ? `${e.lat.toFixed?.(2) ?? e.lat}, ${e.lng.toFixed?.(2) ?? e.lng}` : 'N/A')}</td>
+                <td>${e.magnitude || e.brightness || e.intensity || e.detail || '—'}</td>
+                <td style="color:#888; font-size:0.78rem;">${e.source || 'Satellite feed'}</td>
+                <td style="color:#888; font-size:0.78rem;">${e.time || e.timestamp || '—'}</td>
+            </tr>
+        `).join('');
+    } catch(e){
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">⚠️ Could not reach satellite service.</td></tr>';
+    }
+}
+loadSatellite();
+setInterval(loadSatellite, 120000);
+{% endblock %}

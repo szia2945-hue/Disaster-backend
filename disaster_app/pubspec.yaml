@@ -1,0 +1,22 @@
+name: disaster_app_final
+description: AI Disaster Response App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  tflite_flutter: ^0.12.1
+  image_picker: ^1.2.2
+  image: ^4.1.7
+  http: ^1.6.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/model.tflite
+    - assets/labels.txt

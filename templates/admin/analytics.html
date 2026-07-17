@@ -1,0 +1,70 @@
+{% extends "admin/_base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block content %}
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.2rem; margin-bottom:1.2rem;" class="an-grid">
+    <div class="panel" style="padding:1.2rem;">
+        <div style="font-weight:700; font-size:0.9rem; margin-bottom:1rem;">Severity Distribution</div>
+        <canvas id="sevChart" height="220"></canvas>
+    </div>
+    <div class="panel" style="padding:1.2rem;">
+        <div style="font-weight:700; font-size:0.9rem; margin-bottom:1rem;">Disaster Types</div>
+        <canvas id="typeChart" height="220"></canvas>
+    </div>
+</div>
+
+<div class="panel" style="padding:1.2rem;">
+    <div style="font-weight:700; font-size:0.9rem; margin-bottom:1rem;">Alerts Over Time</div>
+    <canvas id="dayChart" height="100"></canvas>
+</div>
+
+{% endblock %}
+{% block extra_style %}
+@media (max-width: 860px){ .an-grid { grid-template-columns: 1fr !important; } }
+{% endblock %}
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
+{% block extra_script %}
+Chart.defaults.color = '#888';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+
+fetch('/api/admin/analytics-data').then(r=>r.json()).then(data=>{
+
+    new Chart(document.getElementById('sevChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(data.by_severity),
+            datasets: [{
+                data: Object.values(data.by_severity),
+                backgroundColor: ['#e94560','#f97316','#eab308','#22c55e','#60a5fa']
+            }]
+        },
+        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+    });
+
+    new Chart(document.getElementById('typeChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(data.by_type),
+            datasets: [{ label: 'Count', data: Object.values(data.by_type), backgroundColor: '#e94560' }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    const days = Object.keys(data.by_day).sort();
+    new Chart(document.getElementById('dayChart'), {
+        type: 'line',
+        data: {
+            labels: days,
+            datasets: [{
+                label: 'Alerts', data: days.map(d => data.by_day[d]),
+                borderColor: '#e94560', backgroundColor: 'rgba(233,69,96,0.1)', fill: true, tension: 0.3
+            }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+}).catch(e => console.error('Analytics load failed:', e));
+{% endblock %}

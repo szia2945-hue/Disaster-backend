@@ -1,0 +1,63 @@
+{% extends "admin/_base.html" %}
+{% block title %}Weather Forecast{% endblock %}
+{% block page_title %}Weather Forecast{% endblock %}
+{% block content %}
+
+<div class="panel" style="padding:1.4rem; margin-bottom:1.2rem;" id="weatherPanel">
+    <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading current weather...</div>
+</div>
+
+<div class="panel" style="padding:1.2rem;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.5rem;">
+        <div style="font-weight:700; font-size:0.9rem;">About this data</div>
+        <button class="btn small" onclick="loadWeather()"><i class="fas fa-sync-alt"></i> Refresh</button>
+    </div>
+    <p style="color:#888; font-size:0.82rem; line-height:1.6;">
+        Pulled live from your OpenWeatherMap integration (<code>/storm-check</code>), based on the server's detected
+        location. Storm risk is calculated from wind speed and conditions by <code>analyze_weather_for_storm()</code>
+        in <code>sensor_data.py</code>.
+    </p>
+</div>
+
+{% endblock %}
+{% block extra_script %}
+async function loadWeather(){
+    const panel = document.getElementById('weatherPanel');
+    panel.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading current weather...</div>';
+    try{
+        const res = await fetch('/storm-check');
+        const data = await res.json();
+        if(data.error){
+            panel.innerHTML = `<div class="empty-state">⚠️ ${data.error}${data.status_code ? ' (status ' + data.status_code + ')' : ''}</div>`;
+            return;
+        }
+        const riskColor = { 'High':'#e94560', 'Medium':'#eab308', 'Low':'#22c55e' }[data.storm_risk] || '#60a5fa';
+        panel.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <div style="font-size:0.78rem; color:#888; text-transform:uppercase; letter-spacing:0.05em;">Current location</div>
+                    <div style="font-size:1.3rem; font-weight:700; margin-top:0.2rem;">${data.city || 'Unknown'}</div>
+                    <div style="color:#aaa; font-size:0.85rem; margin-top:0.3rem; text-transform:capitalize;">${data.description || ''}</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:0.78rem; color:#888;">Wind Speed</div>
+                    <div style="font-size:1.6rem; font-weight:700;">${data.wind_speed ?? '—'} <span style="font-size:0.9rem; color:#888;">m/s</span></div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:0.78rem; color:#888;">Storm Risk</div>
+                    <div style="font-size:1.1rem; font-weight:700; color:${riskColor}; margin-top:0.3rem;">
+                        <span class="badge" style="background:${riskColor}22; color:${riskColor};">${data.storm_risk || 'Unknown'}</span>
+                    </div>
+                </div>
+                <div style="text-align:right; color:#888; font-size:0.78rem;">
+                    Updated<br>${data.timestamp || ''}
+                </div>
+            </div>
+        `;
+    } catch(e){
+        panel.innerHTML = '<div class="empty-state">⚠️ Could not reach the weather service.</div>';
+    }
+}
+loadWeather();
+setInterval(loadWeather, 60000);
+{% endblock %}

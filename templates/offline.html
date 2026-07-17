@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline | Disaster AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:'Inter',sans-serif;
+            background:#06060e; color:#fff;
+            min-height:100vh; display:flex;
+            flex-direction:column; align-items:center;
+            justify-content:center; padding:2rem; text-align:center;
+        }
+        .icon  { font-size:5rem; margin-bottom:1.5rem; animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+        h1     { font-size:2rem; font-weight:800; margin-bottom:0.5rem; color:#e94560; }
+        p      { color:#888; margin-bottom:2rem; max-width:400px; line-height:1.6; }
+
+        .offline-features {
+            display:grid; grid-template-columns:1fr 1fr;
+            gap:0.8rem; margin-bottom:2rem; max-width:400px; width:100%;
+        }
+        .feat {
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.07);
+            border-radius:14px; padding:1rem;
+            font-size:0.82rem;
+        }
+        .feat .fi { font-size:1.5rem; margin-bottom:0.4rem; }
+        .feat .ft { font-weight:700; margin-bottom:0.2rem; }
+        .feat .fd { color:#888; font-size:0.75rem; }
+
+        .btn {
+            background:#e94560; border:none; padding:0.9rem 2rem;
+            border-radius:50px; color:white; font-weight:700;
+            font-size:1rem; cursor:pointer; margin:0.4rem;
+            text-decoration:none; display:inline-block;
+            transition:transform 0.2s;
+        }
+        .btn:hover { transform:scale(1.05); }
+        .btn.outline {
+            background:transparent; border:2px solid #e94560; color:#e94560;
+        }
+
+        .emergency-numbers {
+            margin-top:2rem; padding:1.2rem;
+            background:rgba(233,69,96,0.08);
+            border:1px solid rgba(233,69,96,0.2);
+            border-radius:16px; max-width:400px; width:100%;
+        }
+        .en-title { font-weight:700; margin-bottom:0.8rem; color:#e94560; }
+        .en-row {
+            display:flex; justify-content:space-between;
+            padding:0.4rem 0; border-bottom:1px solid rgba(255,255,255,0.05);
+            font-size:0.85rem;
+        }
+        .en-row:last-child { border-bottom:none; }
+        .en-num { font-family:monospace; font-weight:700; color:#22c55e; }
+    </style>
+</head>
+<body>
+
+    <div class="icon">📡</div>
+    <h1>You're Offline</h1>
+    <p>No internet connection detected. But don't worry — emergency features still work!</p>
+
+    <!-- What works offline -->
+    <div class="offline-features">
+        <div class="feat">
+            <div class="fi">🩺</div>
+            <div class="ft">First Aid</div>
+            <div class="fd">All instructions available</div>
+        </div>
+        <div class="feat">
+            <div class="fi">📞</div>
+            <div class="ft">Helplines</div>
+            <div class="fd">Emergency numbers below</div>
+        </div>
+        <div class="feat">
+            <div class="fi">📍</div>
+            <div class="ft">GPS</div>
+            <div class="fd">Location still works</div>
+        </div>
+        <div class="feat">
+            <div class="fi">💾</div>
+            <div class="ft">Cached Pages</div>
+            <div class="fd">Previously visited pages</div>
+        </div>
+    </div>
+
+    <button class="btn" onclick="window.location.reload()">🔄 Retry Connection</button>
+    <a href="/fristaid" class="btn outline">🩺 First Aid Guide</a>
+
+    <!-- Emergency numbers always visible -->
+    <div class="emergency-numbers">
+        <div class="en-title">🚨 Emergency Helplines — Always Call These</div>
+        <div class="en-row"><span>🚑 Rescue 1122</span>         <a href="tel:1122"  class="en-num">1122</a></div>
+        <div class="en-row"><span>🏛️ NDMA</span>               <a href="tel:1700"  class="en-num">1700</a></div>
+        <div class="en-row"><span>🚒 Fire Brigade</span>        <a href="tel:16"    class="en-num">16</a></div>
+        <div class="en-row"><span>🏥 Edhi Ambulance</span>      <a href="tel:115"   class="en-num">115</a></div>
+        <div class="en-row"><span>👮 Police</span>              <a href="tel:15"    class="en-num">15</a></div>
+    </div>
+
+</body>
+</html>

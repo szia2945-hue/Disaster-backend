@@ -1,0 +1,26 @@
+{% extends "admin/_base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block content %}
+
+<div class="panel">
+    <div class="panel-header"><span>System Activity ({{ logs|length }})</span></div>
+    <table>
+        <thead><tr><th>User</th><th>Action</th><th>Details</th><th>IP</th><th>Time</th></tr></thead>
+        <tbody>
+        {% for log in logs %}
+            <tr>
+                <td>{{ log.user_email }}</td>
+                <td><span class="badge info">{{ log.action }}</span></td>
+                <td style="color:#888;">{{ log.details }}</td>
+                <td style="color:#888; font-size:0.78rem;">{{ log.ip_address or '—' }}</td>
+                <td style="color:#888; font-size:0.78rem;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="empty-state">No activity logged yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

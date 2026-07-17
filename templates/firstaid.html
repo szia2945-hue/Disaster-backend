@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="/static/translations.js"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>First Aid Guide | Pakistan</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg:#0a0a14; --accent:#e94560; --text:#fff; --text-secondary:#b0b0c0; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); padding:2rem; max-width:800px; margin:0 auto; }
+        h1 { color:var(--accent); }
+        .section { background:rgba(255,255,255,0.05); border-radius:12px; padding:1.5rem; margin:1rem 0; border-left:5px solid var(--accent); }
+        .section h2 { margin-top:0; }
+        a { color:var(--accent); text-decoration:none; }
+    </style>
+</head>
+<body>
+    <select id="langSelect" onchange="changeLanguage(this.value)" style="position:fixed;top:10px;right:10px;z-index:9999;padding:8px 12px;border-radius:5px;background:#fff;border:1px solid #ccc;font-size:14px">
+    <option value="en">🇬🇧 English</option>
+    <option value="ur">🇵🇰 اردو</option>
+    <option value="ps">🇵🇰 پښتو</option>
+    <option value="sd">🇵🇰 سنڌي</option>
+    <option value="pnb">🇵🇰 پنجابی</option>
+</select>
+    <h1><i class="fas fa-first-aid"></i> First Aid Guide</h1>
+    <p style="color:var(--text-secondary);">Offline – always available when you need it.</p>
+    <div class="section">
+        <h2>Flood</h2>
+        <p>Move to higher ground immediately. Do not walk, swim, or drive through flood waters. Avoid contact with flood water – it may be contaminated. If trapped, stay on the highest floor and signal for help.</p>
+    </div>
+    <div class="section">
+        <h2>Fire</h2>
+        <p>Stay low to avoid smoke inhalation. If your clothes catch fire: <strong>Stop, Drop, and Roll</strong>. Cover your nose and mouth with a damp cloth. Evacuate the building immediately; do not use elevators.</p>
+    </div>
+    <div class="section">
+        <h2>Earthquake</h2>
+        <p><strong>Drop, Cover, and Hold On.</strong> Get under a sturdy table or desk. Stay away from windows, heavy furniture, and exterior walls. If outdoors, move to an open area away from buildings. If trapped, conserve energy and make noise to attract rescuers.</p>
+    </div>
+    <div class="section">
+        <h2>Cyclone</h2>
+        <p>Seek shelter in a sturdy building, ideally in a small interior room (bathroom, closet). Stay away from windows. Listen to official warnings on radio or phone. Do not go outside until authorities declare it safe.</p>
+    </div>
+    <div class="section">
+        <h2>Bleeding / Injury</h2>
+        <p>Apply direct pressure to the wound with a clean cloth. If possible, elevate the injured area. Do not remove impaled objects. Call for professional medical help immediately.</p>
+    </div>
+    <a href="/"><i class="fas fa-arrow-left"></i> Back to Home</a>
+    <br><br>
+    
+    <a href="/emergency" style="color:var(--accent);"><i class="fas fa-life-ring"></i> Go to Emergency SOS</a>
+    <script src="/static/js/notifications.js"></script>
+</body>
+
+</html>
+
+
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>First Aid Guide | Disaster AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root{
+            --red:#e11d48;--red-glow:rgba(225,29,72,0.3);--green:#22c55e;--blue:#3b82f6;--orange:#f97316;--gold:#fbbf24;
+            --bg-body:#07070f;--bg-surface:rgba(12,12,24,0.88);--bg-card:rgba(15,15,30,0.92);--bg-elevated:rgba(20,20,40,0.7);
+            --text-main:#f1f5f9;--text-secondary:#94a3b8;--text-muted:#475569;
+            --border:rgba(255,255,255,0.06);--glass:rgba(255,255,255,0.09);
+            --shadow:0 8px 32px rgba(0,0,0,0.6);--shadow-lg:0 20px 60px rgba(0,0,0,0.8);--blur:blur(20px);
+        }
+        [data-theme="light"]{--bg-body:#f0f4f8;--bg-surface:rgba(255,255,255,0.88);--bg-card:rgba(255,255,255,0.92);--bg-elevated:rgba(248,250,252,0.8);--text-main:#0f172a;--text-secondary:#334155;--text-muted:#64748b;--border:rgba(0,0,0,0.06);--glass:rgba(255,255,255,0.5);--shadow:0 8px 32px rgba(0,0,0,0.08);}
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:var(--bg-body);color:var(--text-main);min-height:100vh;overflow-x:hidden;}
+        .bg-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+        .bg-image{position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1584634731339-252c581abfc5?w=1600&q=80');background-size:cover;background-position:center;opacity:0.05;}
+        [data-theme="light"] .bg-image{opacity:0.03;}
+        .bg-orb{position:absolute;border-radius:50%;filter:blur(120px);}
+        .bg-orb.o1{width:500px;height:500px;background:radial-gradient(circle,rgba(34,197,94,0.15),transparent);top:-100px;right:-100px;}
+        .bg-orb.o2{width:400px;height:400px;background:radial-gradient(circle,rgba(225,29,72,0.12),transparent);bottom:-100px;left:-100px;}
+        .app{position:relative;z-index:2;max-width:960px;margin:0 auto;padding:0 20px 50px;}
+        /* NAVBAR */
+        .navbar{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--bg-surface);backdrop-filter:var(--blur);border:1px solid var(--glass);border-radius:18px;margin:12px 0 20px;box-shadow:var(--shadow);flex-wrap:wrap;gap:10px;position:sticky;top:10px;z-index:100;}
+        .logo{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.05rem;color:var(--text-main);text-decoration:none;}
+        .logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--red),#9f1239);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.85rem;box-shadow:0 0 12px var(--red-glow);}
+        .nav-links{display:flex;gap:3px;flex-wrap:wrap;}
+        .nav-links a{color:var(--text-secondary);text-decoration:none;padding:6px 11px;border-radius:50px;font-size:0.73rem;font-weight:500;transition:all 0.2s;border:1px solid transparent;}
+        .nav-links a:hover{background:var(--bg-elevated);color:var(--text-main);}
+        .nav-links a.active{color:var(--red);border-color:var(--red-glow);background:rgba(225,29,72,0.08);}
+        .nav-links a i{margin-right:4px;font-size:0.68rem;}
+        .nav-right{display:flex;align-items:center;gap:8px;}
+        .theme-btn{background:var(--bg-elevated);border:1px solid var(--glass);border-radius:50px;padding:5px 13px;cursor:pointer;font-size:0.7rem;font-weight:600;color:var(--text-main);}
+        /* PAGE HEADER */
+        .page-header{background:var(--bg-surface);backdrop-filter:var(--blur);border:1px solid var(--glass);border-radius:20px;padding:22px 26px;margin-bottom:20px;position:relative;overflow:hidden;}
+        .page-header::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(34,197,94,0.06),transparent 60%);pointer-events:none;}
+        .page-header::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--green),var(--blue),transparent);}
+        .ph-inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+        .ph-title{font-family:'Space Grotesk',sans-serif;font-size:1.7rem;font-weight:800;letter-spacing:-0.5px;margin-bottom:4px;}
+        .ph-title i{color:var(--green);margin-right:10px;}
+        .ph-sub{font-size:0.78rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;}
+        .offline-badge{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);color:var(--green);padding:4px 12px;border-radius:50px;font-size:0.68rem;font-weight:700;}
+        /* DISASTER TABS */
+        .dis-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+        .dis-tab{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:12px;border:1px solid var(--glass);background:var(--bg-card);color:var(--text-secondary);font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;text-decoration:none;}
+        .dis-tab:hover{border-color:var(--glass);color:var(--text-main);transform:translateY(-2px);}
+        .dis-tab.active{color:white;border-color:transparent;}
+        .dis-tab.flood.active     {background:linear-gradient(135deg,#3b82f6,#1d4ed8);}
+        .dis-tab.fire.active      {background:linear-gradient(135deg,#ef4444,#b91c1c);}
+        .dis-tab.earthquake.active{background:linear-gradient(135deg,#8b5cf6,#6d28d9);}
+        .dis-tab.cyclone.active   {background:linear-gradient(135deg,#06b6d4,#0284c7);}
+        .dis-tab.injury.active    {background:linear-gradient(135deg,#f97316,#c2410c);}
+        /* AID CARD */
+        .aid-card{background:var(--bg-card);backdrop-filter:var(--blur);border:1px solid var(--glass);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:16px;display:none;animation:fadeIn 0.3s ease;}
+        .aid-card.active{display:block;}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        .aid-header{padding:20px 22px;position:relative;overflow:hidden;}
+        .aid-header::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 80% 50%,rgba(255,255,255,0.03),transparent 60%);pointer-events:none;}
+        .aid-header.flood     {background:linear-gradient(135deg,rgba(59,130,246,0.12),rgba(59,130,246,0.04));}
+        .aid-header.fire      {background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(239,68,68,0.04));}
+        .aid-header.earthquake{background:linear-gradient(135deg,rgba(139,92,246,0.12),rgba(139,92,246,0.04));}
+        .aid-header.cyclone   {background:linear-gradient(135deg,rgba(6,182,212,0.12),rgba(6,182,212,0.04));}
+        .aid-header.injury    {background:linear-gradient(135deg,rgba(249,115,22,0.12),rgba(249,115,22,0.04));}
+        .aid-hdr-inner{position:relative;z-index:1;display:flex;align-items:center;gap:14px;}
+        .aid-icon-big{font-size:2.5rem;}
+        .aid-title{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;font-weight:700;}
+        .aid-subtitle{font-size:0.75rem;color:var(--text-secondary);margin-top:2px;}
+        /* STEPS */
+        .steps-wrap{padding:20px 22px;}
+        .step-item{display:flex;gap:14px;margin-bottom:14px;animation:stepIn 0.3s ease both;}
+        @keyframes stepIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+        .step-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;flex-shrink:0;color:white;}
+        .step-flood      .step-num{background:linear-gradient(135deg,#3b82f6,#1d4ed8);}
+        .step-fire       .step-num{background:linear-gradient(135deg,#ef4444,#b91c1c);}
+        .step-earthquake .step-num{background:linear-gradient(135deg,#8b5cf6,#6d28d9);}
+        .step-cyclone    .step-num{background:linear-gradient(135deg,#06b6d4,#0284c7);}
+        .step-injury     .step-num{background:linear-gradient(135deg,#f97316,#c2410c);}
+        .step-text{flex:1;font-size:0.84rem;line-height:1.6;color:var(--text-secondary);padding-top:5px;}
+        .step-text strong{color:var(--text-main);font-weight:700;}
+        /* EMERGENCY STRIP */
+        .emergency-strip{background:var(--bg-card);backdrop-filter:var(--blur);border:1px solid var(--glass);border-radius:18px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;box-shadow:var(--shadow);}
+        .es-left{display:flex;align-items:center;gap:10px;}
+        .es-icon{font-size:1.5rem;animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+        .es-title{font-family:'Space Grotesk',sans-serif;font-weight:700;}
+        .es-sub{font-size:0.72rem;color:var(--text-muted);}
+        .call-btn{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--green),#16a34a);color:white;padding:8px 18px;border-radius:50px;font-size:0.78rem;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(34,197,94,0.3);transition:0.2s;}
+        .call-btn:hover{transform:scale(1.05);}
+        /* NAV BOTTOM */
+        .nav-bottom{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;margin-top:16px;}
+        .nav-bottom a{color:var(--text-muted);text-decoration:none;font-size:0.75rem;font-weight:500;transition:color 0.2s;}
+        .nav-bottom a:hover{color:var(--red);}
+    </style>
+</head>
+<body>
+<div class="bg-layer">
+    <div class="bg-image"></div>
+    <div class="bg-orb o1"></div>
+    <div class="bg-orb o2"></div>
+</div>
+<div class="app">
+    <nav class="navbar">
+        <a href="/" class="logo"><div class="logo-icon">🛡️</div><span>Disaster AI</span></a>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-home"></i> Home</a>
+            <a href="/detect"><i class="fas fa-camera"></i> Detect</a>
+            <a href="/dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="/emergency"><i class="fas fa-life-ring"></i> SOS</a>
+            <a href="/sensors"><i class="fas fa-microchip"></i> Sensors</a>
+            <a href="/fristaid" class="active"><i class="fas fa-first-aid"></i> First Aid</a>
+        </div>
+        <div class="nav-right">
+            <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+        </div>
+    </nav>
+    <div class="page-header">
+        <div class="ph-inner">
+            <div>
+                <div class="ph-title"><i class="fas fa-first-aid"></i> First Aid Guide</div>
+                <div class="ph-sub"><i class="fas fa-wifi-slash"></i> Offline — always available when you need it</div>
+            </div>
+            <span class="offline-badge">✅ Works Offline</span>
+        </div>
+    </div>
+    <!-- TABS -->
+    <div class="dis-tabs">
+        <div class="dis-tab flood active" onclick="showAid('flood',this)">🌊 Flood</div>
+        <div class="dis-tab fire"       onclick="showAid('fire',this)">🔥 Fire</div>
+        <div class="dis-tab earthquake" onclick="showAid('earthquake',this)">🏚️ Earthquake</div>
+        <div class="dis-tab cyclone"    onclick="showAid('cyclone',this)">🌀 Cyclone</div>
+        <div class="dis-tab injury"     onclick="showAid('injury',this)">🩺 Injury</div>
+    </div>
+    <!-- AID CARDS -->
+    <div class="aid-card active" id="aid-flood">
+        <div class="aid-header flood">
+            <div class="aid-hdr-inner">
+                <span class="aid-icon-big">🌊</span>
+                <div><div class="aid-title">Flood Emergency</div><div class="aid-subtitle">Flash flood & water damage response</div></div>
+            </div>
+        </div>
+        <div class="steps-wrap" id="steps-flood"></div>
+    </div>
+    <div class="aid-card" id="aid-fire">
+        <div class="aid-header fire">
+            <div class="aid-hdr-inner">
+                <span class="aid-icon-big">🔥</span>
+                <div><div class="aid-title">Fire Emergency</div><div class="aid-subtitle">Fire and smoke inhalation response</div></div>
+            </div>
+        </div>
+        <div class="steps-wrap" id="steps-fire"></div>
+    </div>
+    <div class="aid-card" id="aid-earthquake">
+        <div class="aid-header earthquake">
+            <div class="aid-hdr-inner">
+                <span class="aid-icon-big">🏚️</span>
+                <div><div class="aid-title">Earthquake Emergency</div><div class="aid-subtitle">Seismic event and structural collapse</div></div>
+            </div>
+        </div>
+        <div class="steps-wrap" id="steps-earthquake"></div>
+    </div>
+    <div class="aid-card" id="aid-cyclone">
+        <div class="aid-header cyclone">
+            <div class="aid-hdr-inner">
+                <span class="aid-icon-big">🌀</span>
+                <div><div class="aid-title">Cyclone / Storm</div><div class="aid-subtitle">High winds and storm surge response</div></div>
+            </div>
+        </div>
+        <div class="steps-wrap" id="steps-cyclone"></div>
+    </div>
+    <div class="aid-card" id="aid-injury">
+        <div class="aid-header injury">
+            <div class="aid-hdr-inner">
+                <span class="aid-icon-big">🩺</span>
+                <div><div class="aid-title">Bleeding & Injury</div><div class="aid-subtitle">Trauma, cuts and wound management</div></div>
+            </div>
+        </div>
+        <div class="steps-wrap" id="steps-injury"></div>
+    </div>
+    <!-- EMERGENCY STRIP -->
+    <div class="emergency-strip">
+        <div class="es-left">
+            <span class="es-icon">🚨</span>
+            <div><div class="es-title">Need immediate help?</div><div class="es-sub">Call Rescue 1122 for emergency assistance</div></div>
+        </div>
+        <a href="tel:1122" class="call-btn"><i class="fas fa-phone"></i> Call 1122</a>
+    </div>
+    <div class="nav-bottom">
+        <a href="/"><i class="fas fa-home"></i> Home</a>
+        <a href="/detect"><i class="fas fa-camera"></i> Detect</a>
+        <a href="/emergency"><i class="fas fa-life-ring"></i> SOS</a>
+        <a href="/nearby"><i class="fas fa-map-marked-alt"></i> Nearby Help</a>
+    </div>
+</div>
+<script>
+    function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('theme',t);document.getElementById('themeBtn').textContent=t==='dark'?'☀️ Light':'🌙 Dark';}
+    function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');}
+    applyTheme(localStorage.getItem('theme')||'dark');
+
+    const AID_DATA = {
+        flood:[
+            {text:'<strong>Move to higher ground immediately</strong> — do not wait for instructions'},
+            {text:'<strong>Do NOT walk or drive</strong> through flood water — even 15cm can knock you down'},
+            {text:'Avoid contact — water may be <strong>contaminated with sewage or chemicals</strong>'},
+            {text:'If trapped indoors, <strong>go to top floor</strong> and signal rescuers from window'},
+            {text:'<strong>Turn off electricity</strong> at main switch — do not touch if standing in water'},
+            {text:'<strong>Call Rescue 1122</strong> once safe for evacuation assistance'},
+        ],
+        fire:[
+            {text:'<strong>Stay low to the floor</strong> — smoke rises, cleaner air is near ground'},
+            {text:'<strong>Cover nose and mouth</strong> with a damp cloth to filter smoke'},
+            {text:'If clothes catch fire: <strong>STOP, DROP and ROLL</strong> immediately'},
+            {text:'<strong>Do NOT use elevators</strong> — always use stairs during fire evacuation'},
+            {text:'<strong>Feel doors before opening</strong> — if hot, find another exit'},
+            {text:'Once outside, <strong>never re-enter</strong> — call Fire Brigade: 16'},
+        ],
+        earthquake:[
+            {text:'<strong>DROP, COVER, HOLD ON</strong> — get under sturdy table or desk immediately'},
+            {text:'<strong>Stay away from windows</strong>, heavy furniture and exterior walls'},
+            {text:'If outdoors, <strong>move away from buildings, trees and power lines</strong>'},
+            {text:'After shaking stops, <strong>check for gas leaks</strong> — do not use open flames'},
+            {text:'<strong>Do not use elevators</strong> — inspect stairs before using'},
+            {text:'If trapped, <strong>tap on pipes or walls</strong> to signal rescuers — conserve energy'},
+        ],
+        cyclone:[
+            {text:'<strong>Seek shelter immediately</strong> in a sturdy building — interior room preferred'},
+            {text:'<strong>Stay away from all windows and glass</strong> — flying debris is deadly'},
+            {text:'Move to a <strong>small interior room</strong> — bathroom or closet on lowest floor'},
+            {text:'<strong>Listen to official warnings</strong> on radio or phone — do not go outside'},
+            {text:'<strong>Do NOT go outside</strong> until authorities declare all-clear'},
+            {text:'Keep emergency kit: <strong>water, food, torch, radio, first aid kit</strong>'},
+        ],
+        injury:[
+            {text:'<strong>Apply direct firm pressure</strong> to the wound with a clean cloth or bandage'},
+            {text:'<strong>Elevate the injured area</strong> above heart level if possible to slow bleeding'},
+            {text:'<strong>Do NOT remove</strong> impaled objects — stabilize them in place'},
+            {text:'If bleeding does not stop, <strong>apply a tourniquet</strong> above the wound on limbs'},
+            {text:'Keep the person <strong>warm and calm</strong> — shock is dangerous'},
+            {text:'<strong>Call for medical help</strong> immediately: Edhi 115 or Rescue 1122'},
+        ]
+    };
+
+    function renderSteps(type) {
+        const steps = AID_DATA[type];
+        if (!steps) return;
+        document.getElementById('steps-'+type).innerHTML = steps.map((s,i) => `
+            <div class="step-item step-${type}" style="animation-delay:${i*0.06}s">
+                <div class="step-num">${i+1}</div>
+                <div class="step-text">${s.text}</div>
+            </div>
+        `).join('');
+    }
+
+    function showAid(type, el) {
+        document.querySelectorAll('.aid-card').forEach(c=>c.classList.remove('active'));
+        document.querySelectorAll('.dis-tab').forEach(t=>t.classList.remove('active'));
+        document.getElementById('aid-'+type).classList.add('active');
+        el.classList.add('active');
+    }
+
+    // Render all steps
+    Object.keys(AID_DATA).forEach(renderSteps);
+</script>
+</body>
+</html>

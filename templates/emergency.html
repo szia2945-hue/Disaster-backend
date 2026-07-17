@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency SOS | Disaster Response</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet.js for live location map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #06060e;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 860px;
+            width: 100%;
+        }
+
+        h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.3rem; }
+        h1 i { color: #e94560; }
+        .subtitle { color: #888; margin-bottom: 1.5rem; font-size: 0.9rem; }
+
+        /* ---- SOS BUTTON ---- */
+        .sos-panel {
+            background: rgba(233,69,96,0.08);
+            border: 1px solid rgba(233,69,96,0.2);
+            border-radius: 24px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .sos-btn {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #e94560, #c0132f);
+            border: 6px solid rgba(233,69,96,0.3);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 40px rgba(233,69,96,0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            margin: 0 auto 1.2rem;
+            letter-spacing: 2px;
+            animation: sosPulse 2s infinite;
+        }
+        .sos-btn:hover { transform: scale(1.06); box-shadow: 0 0 60px rgba(233,69,96,0.6); }
+        .sos-btn:active { transform: scale(0.97); }
+        .sos-btn i { font-size: 2rem; }
+        .sos-btn.sent {
+            background: radial-gradient(circle, #22c55e, #15803d);
+            box-shadow: 0 0 40px rgba(34,197,94,0.4);
+            animation: none;
+        }
+
+        @keyframes sosPulse {
+            0%, 100% { box-shadow: 0 0 40px rgba(233,69,96,0.4); }
+            50%       { box-shadow: 0 0 70px rgba(233,69,96,0.7); }
+        }
+
+        .sos-hint { color: #888; font-size: 0.85rem; }
+        .sos-status {
+            margin-top: 1rem;
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+        }
+        .sos-status.success { background: rgba(34,197,94,0.15); color: #22c55e; display: inline-block; }
+        .sos-status.error   { background: rgba(233,69,96,0.15); color: #e94560; display: inline-block; }
+
+        /* ---- MAIN GRID ---- */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 700px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .panel-header i { color: #e94560; margin-right: 0.5rem; }
+
+        /* ---- LOCATION MAP ---- */
+        #locationMap { height: 300px; width: 100%; }
+
+        /* ---- LOCATION INFO ---- */
+        .loc-info { padding: 1rem 1.2rem; }
+        .loc-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.55rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85rem;
+        }
+        .loc-row:last-child { border-bottom: none; }
+        .loc-row .key { color: #888; }
+        .loc-row .val { font-weight: 600; color: #fff; font-family: monospace; }
+        .loc-row .val.good    { color: #22c55e; }
+        .loc-row .val.pending { color: #eab308; }
+        .loc-row .val.error   { color: #e94560; }
+
+        /* tracking toggle */
+        .track-btn {
+            padding: 0.5rem 1.2rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: background 0.2s;
+        }
+        .track-btn.start { background: rgba(34,197,94,0.2); color: #22c55e; }
+        .track-btn.stop  { background: rgba(233,69,96,0.2); color: #e94560; }
+
+        /* ---- EMERGENCY CONTACTS ---- */
+        .contacts-list { padding: 0.5rem 0; }
+        .contact-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.7rem 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85rem;
+        }
+        .contact-item:last-child { border-bottom: none; }
+        .contact-item .c-name { font-weight: 700; }
+        .contact-item .c-role { color: #888; font-size: 0.75rem; }
+        .call-btn {
+            background: rgba(34,197,94,0.15);
+            border: 1px solid rgba(34,197,94,0.3);
+            color: #22c55e;
+            padding: 0.3rem 0.9rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .call-btn:hover { background: rgba(34,197,94,0.25); }
+
+        /* ---- NEARBY HELP PREVIEW ---- */
+        .nearby-btn {
+            width: 100%;
+            background: rgba(96,165,250,0.1);
+            border: 1px solid rgba(96,165,250,0.25);
+            color: #60a5fa;
+            padding: 0.9rem;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 1.2rem;
+            transition: background 0.2s;
+        }
+        .nearby-btn:hover { background: rgba(96,165,250,0.18); }
+
+        /* live dot */
+        .live-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: livePulse 1.5s infinite;
+        }
+        @keyframes livePulse {
+            0%,100% { opacity:1; transform:scale(1); }
+            50%     { opacity:0.4; transform:scale(1.4); }
+        }
+
+        /* ---- NAV ---- */
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .nav-links a { color: #b0b0c0; text-decoration: none; font-weight: 500; font-size: 0.9rem; transition: color 0.3s; }
+        .nav-links a:hover { color: #e94560; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1><i class="fas fa-life-ring"></i> Emergency SOS</h1>
+    <p class="subtitle"><span class="live-dot"></span> Live location tracking active — Pakistan Emergency Response</p>
+
+    <!-- SOS BUTTON -->
+    <div class="sos-panel">
+        <button class="sos-btn" id="sosBtn" onclick="sendSOS()">
+            <i class="fas fa-exclamation-triangle"></i>
+            SOS
+        </button>
+        <p class="sos-hint">Press to instantly alert rescue services with your live location</p>
+        <div class="sos-status" id="sosStatus"></div>
+    </div>
+
+    <!-- NEARBY HELP BUTTON -->
+    <button class="nearby-btn" onclick="window.location.href='/nearby'">
+        <i class="fas fa-map-marker-alt"></i> &nbsp;Find Nearby Hospitals, Rescue Centers & Shelters →
+    </button>
+
+    <!-- MAP + LOCATION INFO -->
+    <div class="main-grid">
+
+        <!-- LIVE MAP -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-map-marker-alt"></i> Your Live Location</span>
+                <button class="track-btn start" id="trackBtn" onclick="toggleTracking()">
+                    <i class="fas fa-crosshairs"></i> Track
+                </button>
+            </div>
+            <div id="locationMap"></div>
+        </div>
+
+        <!-- LOCATION DETAILS -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-info-circle"></i> Location Details</span>
+                <span id="trackStatus" style="font-size:0.75rem; color:#888;">Waiting...</span>
+            </div>
+            <div class="loc-info">
+                <div class="loc-row">
+                    <span class="key">📍 Latitude</span>
+                    <span class="val" id="locLat">—</span>
+                </div>
+                <div class="loc-row">
+                    <span class="key">📍 Longitude</span>
+                    <span class="val" id="locLng">—</span>
+                </div>
+                <div class="loc-row">
+                    <span class="key">🎯 Accuracy</span>
+                    <span class="val" id="locAcc">—</span>
+                </div>
+                <div class="loc-row">
+                    <span class="key">🧭 Altitude</span>
+                    <span class="val" id="locAlt">—</span>
+                </div>
+                <div class="loc-row">
+                    <span class="key">🕐 Last Update</span>
+                    <span class="val good" id="locTime">—</span>
+                </div>
+                <div class="loc-row">
+                    <span class="key">📡 GPS Status</span>
+                    <span class="val pending" id="locStatus">Requesting...</span>
+                </div>
+                <div class="loc-row">
+                    <span class="key">🔄 Updates</span>
+                    <span class="val good" id="locUpdates">0</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- EMERGENCY CONTACTS -->
+    <div class="panel" style="margin-bottom:1.5rem;">
+        <div class="panel-header">
+            <span><i class="fas fa-phone-alt"></i> Emergency Helplines — Pakistan</span>
+        </div>
+        <div class="contacts-list">
+            <div class="contact-item">
+                <div><div class="c-name">🚑 Rescue 1122</div><div class="c-role">Emergency rescue and medical aid</div></div>
+                <a class="call-btn" href="tel:1122">📞 1122</a>
+            </div>
+            <div class="contact-item">
+                <div><div class="c-name">🏛️ NDMA</div><div class="c-role">National Disaster Management Authority</div></div>
+                <a class="call-btn" href="tel:1700">📞 1700</a>
+            </div>
+            <div class="contact-item">
+                <div><div class="c-name">🚒 Fire Brigade</div><div class="c-role">Fire emergency response</div></div>
+                <a class="call-btn" href="tel:16">📞 16</a>
+            </div>
+            <div class="contact-item">
+                <div><div class="c-name">🏥 Edhi Foundation</div><div class="c-role">Ambulance and emergency services</div></div>
+                <a class="call-btn" href="tel:115">📞 115</a>
+            </div>
+            <div class="contact-item">
+                <div><div class="c-name">👮 Police</div><div class="c-role">Law enforcement and security</div></div>
+                <a class="call-btn" href="tel:15">📞 15</a>
+            </div>
+            <div class="contact-item">
+                <div><div class="c-name">🏥 Hospitals Emergency</div><div class="c-role">Mass casualty management</div></div>
+                <a class="call-btn" href="tel:115">📞 115</a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="nav-links">
+    <a href="/"><i class="fas fa-home"></i> Home</a>
+    <a href="/detect"><i class="fas fa-camera"></i> Detect</a>
+    <a href="/dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+    <a href="/nearby"><i class="fas fa-map-marked-alt"></i> Nearby Help</a>
+    <a href="/sensors"><i class="fas fa-microchip"></i> Sensors</a>
+</div>
+
+<script>
+    // ====================================================
+    // MAP INIT
+    // ====================================================
+    const map = L.map('locationMap', { zoomControl: true }).setView([33.6844, 73.0479], 13);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+    }).addTo(map);
+
+    // User location marker
+    let userMarker   = null;
+    let accuracyCircle = null;
+
+    function updateMapMarker(lat, lng, accuracy) {
+        if (userMarker) {
+            userMarker.setLatLng([lat, lng]);
+            accuracyCircle.setLatLng([lat, lng]);
+            accuracyCircle.setRadius(accuracy);
+        } else {
+            // Create marker
+            const icon = L.divIcon({
+                className: '',
+                html: `<div style="
+                    background:#e94560;
+                    width:18px; height:18px;
+                    border-radius:50%;
+                    border:3px solid white;
+                    box-shadow:0 0 15px #e94560;
+                    animation:markerPulse 1.5s infinite;
+                "></div>
+                <style>
+                @keyframes markerPulse {
+                    0%,100%{box-shadow:0 0 10px #e94560;}
+                    50%{box-shadow:0 0 25px #e94560;}
+                }
+                </style>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+            });
+
+            userMarker = L.marker([lat, lng], { icon }).addTo(map);
+            userMarker.bindPopup(`<b>📍 Your Location</b><br>Lat: ${lat.toFixed(5)}<br>Lng: ${lng.toFixed(5)}`);
+
+            accuracyCircle = L.circle([lat, lng], {
+                radius: accuracy,
+                color: '#e94560',
+                fillColor: '#e94560',
+                fillOpacity: 0.1,
+                weight: 1
+            }).addTo(map);
+
+            map.setView([lat, lng], 15);
+        }
+    }
+
+    // ====================================================
+    // LOCATION TRACKING
+    // ====================================================
+    let watchId      = null;
+    let updateCount  = 0;
+    let currentLat   = null;
+    let currentLng   = null;
+    let isTracking   = false;
+
+    function startTracking() {
+        if (!navigator.geolocation) {
+            setLocStatus('GPS not supported', 'error');
+            return;
+        }
+
+        setLocStatus('Locating...', 'pending');
+        isTracking = true;
+
+        document.getElementById('trackBtn').className = 'track-btn stop';
+        document.getElementById('trackBtn').innerHTML = '<i class="fas fa-stop"></i> Stop';
+        document.getElementById('trackStatus').textContent = '🟢 Tracking active';
+
+        // First: get quick position
+        navigator.geolocation.getCurrentPosition(onLocationUpdate, onLocationError, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        });
+
+        // Then: continuous watch
+        watchId = navigator.geolocation.watchPosition(onLocationUpdate, onLocationError, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 5000
+        });
+    }
+
+    function stopTracking() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        isTracking = false;
+
+        document.getElementById('trackBtn').className = 'track-btn start';
+        document.getElementById('trackBtn').innerHTML = '<i class="fas fa-crosshairs"></i> Track';
+        document.getElementById('trackStatus').textContent = '⏸️ Tracking paused';
+        setLocStatus('Paused', 'pending');
+    }
+
+    function toggleTracking() {
+        if (isTracking) stopTracking();
+        else startTracking();
+    }
+
+    function onLocationUpdate(position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const acc = Math.round(position.coords.accuracy);
+        const alt = position.coords.altitude ? position.coords.altitude.toFixed(1) + 'm' : 'N/A';
+        const now = new Date().toLocaleTimeString();
+
+        currentLat = lat;
+        currentLng = lng;
+        updateCount++;
+
+        // Update UI
+        document.getElementById('locLat').textContent     = lat.toFixed(6);
+        document.getElementById('locLng').textContent     = lng.toFixed(6);
+        document.getElementById('locAcc').textContent     = acc + ' meters';
+        document.getElementById('locAlt').textContent     = alt;
+        document.getElementById('locTime').textContent    = now;
+        document.getElementById('locUpdates').textContent = updateCount;
+        setLocStatus('✅ GPS Active', 'good');
+
+        // Update map
+        updateMapMarker(lat, lng, acc);
+
+        // Send location update to server (every 5 updates = ~25 seconds)
+        if (updateCount % 5 === 0) {
+            sendLocationUpdate(lat, lng);
+        }
+    }
+
+    function onLocationError(err) {
+        const msgs = {
+            1: 'Permission denied — allow location access',
+            2: 'Position unavailable',
+            3: 'Timeout — retrying...'
+        };
+        setLocStatus('❌ ' + (msgs[err.code] || 'GPS error'), 'error');
+        document.getElementById('trackStatus').textContent = '🔴 GPS error';
+    }
+
+    function setLocStatus(text, cls) {
+        const el = document.getElementById('locStatus');
+        el.textContent = text;
+        el.className   = 'val ' + cls;
+    }
+
+    // Send location to backend
+    async function sendLocationUpdate(lat, lng) {
+        try {
+            await fetch('/location-update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat, lng, timestamp: new Date().toISOString() })
+            });
+        } catch (e) {
+            // Silent fail — tracking still works locally
+        }
+    }
+
+    // ====================================================
+    // SOS ALERT
+    // ====================================================
+    async function sendSOS() {
+        const btn    = document.getElementById('sosBtn');
+        const status = document.getElementById('sosStatus');
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Sending...</span>';
+
+        // Get location first
+        let lat = currentLat || 33.6844;
+        let lng = currentLng || 73.0479;
+        let locText = currentLat ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Location unavailable';
+
+        const message = `🚨 SOS EMERGENCY ALERT!\nLocation: ${locText}\nGoogle Maps: https://maps.google.com/?q=${lat},${lng}\nTime: ${new Date().toLocaleString()}\nImmediate assistance required!`;
+
+        try {
+            const resp = await fetch('/sos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat, lng, message })
+            });
+            const data = await resp.json();
+
+            btn.className = 'sos-btn sent';
+            btn.innerHTML = '<i class="fas fa-check"></i><span>SENT!</span>';
+            status.className   = 'sos-status success';
+            status.textContent = '✅ SOS sent! Rescue services notified with your location.';
+
+            // Reset after 5 seconds
+            setTimeout(() => {
+                btn.disabled   = false;
+                btn.className  = 'sos-btn';
+                btn.innerHTML  = '<i class="fas fa-exclamation-triangle"></i><span>SOS</span>';
+                status.className = 'sos-status';
+            }, 5000);
+
+        } catch (err) {
+            btn.disabled   = false;
+            btn.className  = 'sos-btn';
+            btn.innerHTML  = '<i class="fas fa-exclamation-triangle"></i><span>SOS</span>';
+            status.className   = 'sos-status error';
+            status.textContent = '❌ Failed to send. Call 1122 directly!';
+        }
+    }
+
+    // ====================================================
+    // AUTO START TRACKING ON LOAD
+    // ====================================================
+    window.addEventListener('load', () => {
+        setTimeout(startTracking, 500);
+    });
+</script>
+<script src="/static/js/notifications.js"></script>
+
+<!-- ============================================================
+     ✅ CORRECT SERVICE WORKER REGISTRATION (ROOT SCOPE)
+     ============================================================ -->
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+        try {
+            // Root scope — no /static/ prefix
+            const reg = await navigator.serviceWorker.register('/service-worker.js', {
+                scope: '/'
+            });
+
+            console.log('✅ SW registered:', reg.scope);
+
+            reg.addEventListener('updatefound', () => {
+                console.log('[SW] Update found — installing new version');
+            });
+
+            if (navigator.storage && navigator.storage.persist) {
+                const persisted = await navigator.storage.persist();
+                console.log('✅ Storage persisted:', persisted);
+            }
+
+            if ('periodicSync' in reg) {
+                try {
+                    await reg.periodicSync.register('disaster-check', {
+                        minInterval: 5 * 60 * 1000 // 5 minutes
+                    });
+                } catch(e) {
+                    console.warn('Periodic sync not supported:', e);
+                }
+            }
+
+        } catch (err) {
+            console.error('❌ SW registration failed:', err);
+        }
+    });
+}
+</script>
+
+</body>
+</html>

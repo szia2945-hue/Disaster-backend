@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in | Disaster Response</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    :root {
+        --bg: #070a10;
+        --panel: rgba(18,25,36,0.78);
+        --border: rgba(148,163,184,0.14);
+        --text: #e7ecf3;
+        --text-dim: #7c8ba0;
+        --text-faint: #4b5769;
+        --amber: #ffb020;
+        --amber-deep: #d68a00;
+        --cyan: #2dd4d4;
+        --red: #ff4b4b;
+        --map-line: rgba(45,212,212,0.16);
+        --font-display: 'Space Grotesk', sans-serif;
+        --font-body: 'Inter', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+        font-family: var(--font-body);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        overflow-x: hidden;
+    }
+
+    /* ============ LEFT: Ops-map panel (signature element) ============ */
+    .ops-panel {
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse 800px 600px at 20% 15%, rgba(45,212,212,0.10), transparent 60%),
+            radial-gradient(ellipse 700px 500px at 85% 90%, rgba(255,176,32,0.08), transparent 60%),
+            linear-gradient(165deg, #0b1119 0%, #070a10 60%);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 2.6rem 3rem;
+    }
+    .ops-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    /* fine coordinate grid */
+    .ops-grid {
+        position: absolute; inset: 0;
+        background-image:
+            linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px);
+        background-size: 38px 38px;
+        mask-image: radial-gradient(ellipse 900px 750px at 50% 55%, #000 0%, transparent 78%);
+    }
+
+    .ops-content { position: relative; z-index: 2; display: flex; flex-direction: column; height: 100%; }
+
+    .logo-row { display: flex; align-items: center; gap: 0.8rem; }
+    .logo-row .mark {
+        width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0;
+        background: linear-gradient(145deg, var(--amber), var(--amber-deep));
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 0 20px rgba(255,176,32,0.4);
+    }
+    .logo-row .mark i { color: #0a0e14; font-size: 1.3rem; }
+    .logo-row span { font-family: var(--font-display); font-weight: 700; font-size: 1.55rem; letter-spacing: -0.01em; }
+
+    .ops-headline {
+        margin-top: auto;
+        max-width: 420px;
+        position: relative;
+        padding: 1.6rem 1.8rem 0;
+        margin-left: -1.8rem;
+    }
+    .ops-headline::before {
+        content: '';
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse 480px 340px at 20% 60%, rgba(7,10,16,0.88), rgba(7,10,16,0.6) 65%, transparent 90%);
+        z-index: -1;
+        border-radius: 20px;
+    }
+    .ops-eyebrow {
+        font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase;
+        letter-spacing: 0.14em; color: var(--cyan); display: flex; align-items: center; gap: 0.5rem;
+        margin-bottom: 0.9rem;
+    }
+    .ops-eyebrow .live-dot {
+        width: 6px; height: 6px; border-radius: 50%; background: var(--cyan);
+        box-shadow: 0 0 8px var(--cyan);
+        animation: dot-pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes dot-pulse { 0%,100% { opacity:1; } 50% { opacity:0.35; } }
+
+    .ops-headline h2 {
+        font-family: var(--font-display); font-weight: 700; font-size: 1.85rem;
+        line-height: 1.2; letter-spacing: -0.02em; color: var(--text);
+        margin-bottom: 0.9rem;
+        text-transform: uppercase;
+    }
+    .ops-headline h2 em {
+        font-style: normal; color: var(--amber);
+    }
+    .ops-headline p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; max-width: 360px; }
+
+    .ops-metrics {
+        display: flex; gap: 1.8rem; margin-top: 2.1rem;
+        padding-top: 1.6rem; border-top: 1px solid var(--border);
+    }
+    .ops-metrics div .mv { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700; color: var(--amber); }
+    .ops-metrics div .ml { font-size: 0.72rem; color: var(--text-faint); margin-top: 0.15rem; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .live-dot, .radar-sweep, .pulse-ring { animation: none !important; }
+    }
+
+    /* ============ RIGHT: Auth card ============ */
+    .auth-side {
+        display: flex; align-items: center; justify-content: center;
+        padding: 1.5rem 1rem;
+        position: relative;
+        background:
+            radial-gradient(ellipse 500px 400px at 100% 0%, rgba(45,212,212,0.05), transparent 60%),
+            var(--bg);
+    }
+
+    .card {
+        width: 100%; max-width: 400px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2.1rem 1.8rem;
+        backdrop-filter: blur(14px);
+        box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    .logo-row.mobile-only { display: none; margin-bottom: 1.7rem; }
+
+    h1 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; margin-bottom: 0.35rem; letter-spacing: -0.01em; }
+    .sub { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 1.7rem; }
+    .sub button {
+        background: none; border: none; padding: 0;
+        color: var(--cyan); font-weight: 600; font-size: 0.85rem; cursor: pointer;
+        font-family: var(--font-body);
+    }
+
+    .banner {
+        display: none;
+        align-items: center; gap: 0.5rem;
+        background: rgba(255,75,75,0.1);
+        border: 1px solid rgba(255,75,75,0.28);
+        color: var(--red);
+        padding: 0.6rem 0.8rem;
+        border-radius: 9px;
+        font-size: 0.82rem;
+        margin-bottom: 1rem;
+    }
+    .banner.show { display: flex; }
+
+    form { display: flex; flex-direction: column; gap: 0.9rem; }
+
+    .field { position: relative; }
+    .field label {
+        display: block; font-size: 0.76rem; color: var(--text-dim);
+        margin-bottom: 0.35rem; font-weight: 500;
+    }
+    .field input {
+        width: 100%;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 0.7rem 0.9rem;
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(255,176,32,0.1); }
+    .field.invalid input { border-color: var(--red); box-shadow: 0 0 0 3px rgba(255,75,75,0.1); }
+    .field .err-msg { display: none; font-size: 0.75rem; color: var(--red); margin-top: 0.35rem; }
+    .field.invalid .err-msg { display: block; }
+
+    .toggle-pass {
+        position: absolute; right: 0.8rem; top: 2.05rem;
+        background: none; border: none; color: var(--text-faint); cursor: pointer;
+        display: flex; padding: 2px;
+    }
+    .toggle-pass:hover { color: var(--text-dim); }
+
+    .row-between {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 0.8rem; margin-top: -0.2rem;
+    }
+    .remember { display: flex; align-items: center; gap: 0.4rem; color: var(--text-dim); cursor: pointer; }
+    .remember input { accent-color: var(--amber); width: 13px; height: 13px; }
+    .row-between a { color: var(--cyan); text-decoration: none; font-weight: 500; }
+    .row-between a:hover { text-decoration: underline; }
+
+    .submit-btn {
+        margin-top: 0.3rem;
+        width: 100%;
+        background: var(--amber);
+        border: none;
+        border-radius: 9px;
+        padding: 0.75rem;
+        color: #0a0e14;
+        font-weight: 700;
+        font-size: 0.92rem;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+        display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        box-shadow: 0 4px 18px rgba(255, 176, 32, 0.25);
+        font-family: var(--font-body);
+    }
+    .submit-btn:hover { background: #ffc248; }
+    .submit-btn:active { transform: scale(0.99); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .spinner {
+        width: 14px; height: 14px;
+        border: 2px solid rgba(10,14,20,0.35);
+        border-top-color: #0a0e14;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .role-note {
+        font-size: 0.73rem; color: var(--text-faint);
+        margin-top: 1.3rem; text-align: center; line-height: 1.6;
+        font-family: var(--font-mono);
+    }
+
+    .strength { display: flex; gap: 4px; margin-top: 0.4rem; }
+    .strength span { height: 3px; flex: 1; border-radius: 2px; background: rgba(148,163,184,0.12); transition: background 0.2s; }
+
+    @media (max-width: 900px) {
+        body { grid-template-columns: 1fr; }
+        .ops-panel { display: none; }
+        .logo-row.mobile-only { display: flex; }
+    }
+</style>
+</head>
+<body>
+
+<!-- ============ LEFT: signature ops-map panel ============ -->
+<div class="ops-panel">
+    <div class="ops-grid"></div>
+
+    <svg class="ops-map-svg" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <!-- topographic contour lines, evoking terrain / hazard mapping -->
+        <g fill="none" stroke="var(--map-line)" stroke-width="1">
+            <path d="M -50 120 C 120 60, 260 180, 420 110 S 700 40, 800 120" />
+            <path d="M -50 180 C 100 130, 280 240, 440 170 S 700 110, 800 190" />
+            <path d="M -50 250 C 130 200, 300 310, 460 240 S 700 190, 800 270" />
+        </g>
+        <g fill="none" stroke="rgba(45,212,212,0.06)" stroke-width="1">
+            <path d="M -50 620 C 110 560, 260 690, 430 610 S 700 550, 800 630" />
+            <path d="M -50 690 C 140 640, 300 750, 470 670 S 700 610, 800 700" />
+            <path d="M -50 760 C 120 710, 290 820, 450 740 S 700 690, 800 770" />
+        </g>
+
+        <!-- radar sweep centered on the primary incident -->
+        <g transform="translate(420,230)">
+            <circle r="200" fill="none" stroke="rgba(45,212,212,0.10)" stroke-width="1"/>
+            <circle r="130" fill="none" stroke="rgba(45,212,212,0.14)" stroke-width="1"/>
+            <circle r="60" fill="none" stroke="rgba(45,212,212,0.18)" stroke-width="1"/>
+            <g class="radar-sweep" style="transform-origin: 0px 0px; animation: sweep-spin 5s linear infinite;">
+                <path d="M 0 0 L 200 0 A 200 200 0 0 0 173 -98 Z" fill="url(#sweepFade)"/>
+            </g>
+            <defs>
+                <linearGradient id="sweepFade" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#2dd4d4" stop-opacity="0.32"/>
+                    <stop offset="100%" stop-color="#2dd4d4" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+        </g>
+
+        <!-- incident markers -->
+        <g>
+            <circle cx="420" cy="230" r="5" fill="#ff4b4b"/>
+            <circle class="pulse-ring" cx="420" cy="230" r="5" fill="none" stroke="#ff4b4b" stroke-width="1.5" style="animation: ring-pulse 2.4s ease-out infinite;"/>
+
+            <circle cx="260" cy="150" r="4" fill="#ffb020"/>
+            <circle class="pulse-ring" cx="260" cy="150" r="4" fill="none" stroke="#ffb020" stroke-width="1.5" style="animation: ring-pulse 2.4s ease-out infinite 0.6s;"/>
+
+            <circle cx="580" cy="310" r="4" fill="#ffb020"/>
+            <circle class="pulse-ring" cx="580" cy="310" r="4" fill="none" stroke="#ffb020" stroke-width="1.5" style="animation: ring-pulse 2.4s ease-out infinite 1.2s;"/>
+
+            <circle cx="330" cy="340" r="3.5" fill="#2dd4d4"/>
+        </g>
+
+        <!-- connecting response lines -->
+        <g stroke="rgba(255,176,32,0.25)" stroke-width="1" stroke-dasharray="3 4">
+            <line x1="420" y1="230" x2="260" y2="150"/>
+            <line x1="420" y1="230" x2="580" y2="310"/>
+            <line x1="420" y1="230" x2="330" y2="340"/>
+        </g>
+    </svg>
+
+    <style>
+        @keyframes sweep-spin { to { transform: rotate(360deg); } }
+        @keyframes ring-pulse {
+            0% { r: 4; opacity: 0.9; }
+            100% { r: 26; opacity: 0; }
+        }
+    </style>
+
+    <div class="ops-content">
+        <div class="logo-row">
+            <div class="mark"><i class="fas fa-triangle-exclamation"></i></div>
+            <span>Disaster Response</span>
+        </div>
+
+        <div class="ops-headline">
+            <div class="ops-eyebrow"><span class="live-dot"></span> Live operations feed</div>
+            <h2>Spot it. Report it. <em>Save minutes</em> that save lives.</h2>
+            <p>NDMA and Rescue 1122 teams get one shared map — verified reports, live team positions, and alerts that reach the nearest responder first.</p>
+
+            <div class="ops-metrics">
+                <div><div class="mv">24/7</div><div class="ml">Control room watch</div></div>
+                <div><div class="mv">&lt;2min</div><div class="ml">Alert to team</div></div>
+                <div><div class="mv">All 4</div><div class="ml">Provinces covered</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ RIGHT: auth card ============ -->
+<div class="auth-side">
+    <div class="card">
+        <div class="logo-row mobile-only">
+            <div class="mark"><i class="fas fa-triangle-exclamation"></i></div>
+            <span>Disaster Response</span>
+        </div>
+
+        <div id="loginForm">
+            <h1>Authority sign in</h1>
+            <p class="sub">New here? <button type="button" onclick="switchMode('signup')">Create an account</button></p>
+
+            <div class="banner" id="loginBanner"></div>
+
+            <form id="loginFormEl">
+                <div class="field" id="loginEmailField">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" autocomplete="email">
+                    <div class="err-msg">Enter a valid email address.</div>
+                </div>
+                <div class="field" id="loginPassField">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" autocomplete="current-password">
+                    <button type="button" class="toggle-pass" onclick="togglePass('loginPassword', this)" aria-label="Show password">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                    <div class="err-msg">Enter your password.</div>
+                </div>
+
+                <div class="row-between">
+                    <label class="remember"><input type="checkbox" id="rememberMe"> Remember me</label>
+                    <a href="#" onclick="forgotPassword(event)">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="submit-btn" id="loginBtn">
+                    <span class="spinner" id="loginSpinner"></span>
+                    <span id="loginBtnText">Sign in</span>
+                </button>
+            </form>
+
+            <p class="role-note">FOR EMERGENCY RESPONDERS &amp; AUTHORITIES<br>Public reporting doesn't require an account.</p>
+        </div>
+
+        <div id="signupForm" style="display:none;">
+            <h1>Create account</h1>
+            <p class="sub">Already registered? <button type="button" onclick="switchMode('login')">Sign in</button></p>
+
+            <div class="banner" id="signupBanner"></div>
+
+            <form id="signupFormEl">
+                <div class="field" id="signupNameField">
+                    <label>Full name</label>
+                    <input type="text" id="signupName" autocomplete="name">
+                    <div class="err-msg">Enter your name.</div>
+                </div>
+                <div class="field" id="signupEmailField">
+                    <label>Email</label>
+                    <input type="email" id="signupEmail" autocomplete="email">
+                    <div class="err-msg">Enter a valid email address.</div>
+                </div>
+                <div class="field" id="signupPassField">
+                    <label>Password</label>
+                    <input type="password" id="signupPassword" autocomplete="new-password">
+                    <button type="button" class="toggle-pass" onclick="togglePass('signupPassword', this)" aria-label="Show password">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                    <div class="err-msg">Use at least 8 characters.</div>
+                    <div class="strength"><span></span><span></span><span></span><span></span></div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="signupBtn">
+                    <span class="spinner" id="signupSpinner"></span>
+                    <span id="signupBtnText">Create account</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setBanner(id, message) {
+        const el = document.getElementById(id);
+        el.textContent = message;
+        el.className = 'banner show';
+    }
+    function clearBanner(id) {
+        document.getElementById(id).className = 'banner';
+    }
+
+    function togglePass(id, btn) {
+        const input = document.getElementById(id);
+        input.type = input.type === 'password' ? 'text' : 'password';
+        btn.style.color = input.type === 'text' ? '#ffb020' : '#4b5769';
+    }
+
+    function switchMode(mode) {
+        clearBanner('loginBanner');
+        clearBanner('signupBanner');
+        document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+        document.getElementById('signupForm').style.display = mode === 'signup' ? 'block' : 'none';
+    }
+
+    function isValidEmail(v) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    }
+
+    function markInvalid(fieldId) {
+        document.getElementById(fieldId).classList.add('invalid');
+    }
+    function clearInvalid(fieldId) {
+        document.getElementById(fieldId).classList.remove('invalid');
+    }
+
+    function forgotPassword(evt) {
+        evt.preventDefault();
+        setBanner('loginBanner', 'Password reset isn\u2019t wired up yet.');
+    }
+
+    document.getElementById('signupPassword').addEventListener('input', function() {
+        clearInvalid('signupPassField');
+        const bars = document.querySelectorAll('#signupPassField .strength span');
+        const val = this.value;
+        let score = 0;
+        if (val.length >= 8) score++;
+        if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+        const colors = ['#ff4b4b', '#ff4b4b', '#ffb020', '#34d399'];
+        bars.forEach((bar, i) => {
+            bar.style.background = i < score ? colors[Math.max(score - 1, 0)] : 'rgba(148,163,184,0.12)';
+        });
+    });
+
+    ['loginEmail', 'loginPassword', 'signupName', 'signupEmail'].forEach(id => {
+        document.getElementById(id).addEventListener('input', function() {
+            clearInvalid(this.closest('.field').id);
+        });
+    });
+
+    document.getElementById('signupFormEl').addEventListener('submit', async function(evt) {
+        evt.preventDefault();
+        clearBanner('signupBanner');
+
+        const name = document.getElementById('signupName');
+        const email = document.getElementById('signupEmail');
+        const pass = document.getElementById('signupPassword');
+        let valid = true;
+
+        if (!name.value.trim()) { markInvalid('signupNameField'); valid = false; }
+        if (!isValidEmail(email.value)) { markInvalid('signupEmailField'); valid = false; }
+        if (pass.value.length < 8) { markInvalid('signupPassField'); valid = false; }
+        if (!valid) return;
+
+        const btn = document.getElementById('signupBtn');
+        const spinner = document.getElementById('signupSpinner');
+        const btnText = document.getElementById('signupBtnText');
+        btn.disabled = true; spinner.style.display = 'inline-block'; btnText.textContent = 'Creating account…';
+
+        try {
+            const res = await fetch('/api/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name.value.trim(), email: email.value, password: pass.value })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setBanner('signupBanner', data.error || 'Something went wrong.');
+                return;
+            }
+            const staffRoles = ['Admin', 'NDMA', 'Rescue 1122'];
+            window.location.href = staffRoles.includes(data.role) ? '/admin' : '/dashboard';
+        } catch (err) {
+            setBanner('signupBanner', 'Could not reach the server. Try again.');
+        } finally {
+            btn.disabled = false; spinner.style.display = 'none'; btnText.textContent = 'Create account';
+        }
+    });
+
+    document.getElementById('loginFormEl').addEventListener('submit', async function(evt) {
+        evt.preventDefault();
+        clearBanner('loginBanner');
+
+        const email = document.getElementById('loginEmail');
+        const pass = document.getElementById('loginPassword');
+        let valid = true;
+
+        if (!isValidEmail(email.value)) { markInvalid('loginEmailField'); valid = false; }
+        if (!pass.value) { markInvalid('loginPassField'); valid = false; }
+        if (!valid) return;
+
+        const btn = document.getElementById('loginBtn');
+        const spinner = document.getElementById('loginSpinner');
+        const btnText = document.getElementById('loginBtnText');
+        btn.disabled = true; spinner.style.display = 'inline-block'; btnText.textContent = 'Signing in…';
+
+        try {
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email.value, password: pass.value })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setBanner('loginBanner', data.error || 'Something went wrong.');
+                return;
+            }
+            const staffRoles = ['Admin', 'NDMA', 'Rescue 1122'];
+            window.location.href = staffRoles.includes(data.role) ? '/admin' : '/dashboard';
+        } catch (err) {
+            setBanner('loginBanner', 'Could not reach the server. Try again.');
+        } finally {
+            btn.disabled = false; spinner.style.display = 'none'; btnText.textContent = 'Sign in';
+        }
+    });
+</script>
+
+</body>
+</html>

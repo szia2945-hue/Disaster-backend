@@ -1,0 +1,55 @@
+{% extends "admin/_base.html" %}
+{% block title %}User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block content %}
+
+<div class="panel">
+    <div class="panel-header"><span>All Users ({{ users|length }})</span></div>
+    <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+        <tbody id="userTable">
+        {% for u in users %}
+            <tr id="row-{{ u.id }}">
+                <td>{{ u.name }}</td>
+                <td>{{ u.email }}</td>
+                <td>
+                    <select onchange="updateRole({{ u.id }}, this.value)" style="width:auto; padding:0.3rem 0.6rem; font-size:0.78rem;">
+                        {% for r in roles %}
+                        <option value="{{ r }}" {% if r == u.role %}selected{% endif %}>{{ r }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+                <td><span class="badge {% if u.active %}on{% else %}off{% endif %}" id="status-{{ u.id }}">{{ 'Active' if u.active else 'Inactive' }}</span></td>
+                <td style="color:#888; font-size:0.78rem;">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    <button class="btn small" onclick="toggleActive({{ u.id }})">
+                        {{ 'Deactivate' if u.active else 'Activate' }}
+                    </button>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+{% block extra_script %}
+async function updateRole(userId, role){
+    const res = await fetch(`/api/admin/users/${userId}/role`, {
+        method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN},
+        body: JSON.stringify({ role })
+    });
+    if(!res.ok){ const d = await res.json(); alert(d.error || 'Failed to update role'); }
+}
+
+async function toggleActive(userId){
+    const res = await fetch(`/api/admin/users/${userId}/toggle-active`, { method:'POST', headers:{ 'X-CSRF-Token': window.CSRF_TOKEN } });
+    const data = await res.json();
+    if(!res.ok){ alert(data.error || 'Failed'); return; }
+    const badge = document.getElementById(`status-${userId}`);
+    badge.textContent = data.active ? 'Active' : 'Inactive';
+    badge.className = 'badge ' + (data.active ? 'on' : 'off');
+    const btn = event.target;
+    btn.textContent = data.active ? 'Deactivate' : 'Activate';
+}
+{% endblock %}

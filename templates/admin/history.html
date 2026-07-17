@@ -1,0 +1,73 @@
+{% extends "admin/_base.html" %}
+{% block title %}Disaster History{% endblock %}
+{% block page_title %}Disaster History{% endblock %}
+{% block content %}
+
+<div class="panel">
+    <div class="panel-header">
+        <span>All Recorded Incidents</span>
+        <span id="totalCount" style="color:#888; font-size:0.78rem;"></span>
+    </div>
+    <table>
+        <thead><tr><th>Disaster</th><th>Severity</th><th>Location</th><th>Radius</th><th>Displaced</th><th>Time</th></tr></thead>
+        <tbody id="historyBody">
+            <tr><td colspan="6" class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>
+        </tbody>
+    </table>
+    <div style="display:flex; justify-content:center; gap:0.6rem; padding:1rem;">
+        <button class="btn small" id="prevBtn" onclick="changePage(-1)">Previous</button>
+        <span id="pageLabel" style="align-self:center; font-size:0.8rem; color:#888;"></span>
+        <button class="btn small" id="nextBtn" onclick="changePage(1)">Next</button>
+    </div>
+</div>
+
+{% endblock %}
+{% block extra_script %}
+let currentPage = 1;
+let totalItems = 0;
+const perPage = 20;
+
+const SEV_CLASS = { 'National Disaster':'critical', 'Emergency':'critical', 'Risk':'warning', 'Warning':'info' };
+
+async function loadHistory(page){
+    const tbody = document.getElementById('historyBody');
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>';
+
+    try{
+        const res = await fetch(`/api/admin/history-data?page=${page}`);
+        const data = await res.json();
+        totalItems = data.total || 0;
+        document.getElementById('totalCount').textContent = totalItems + ' total';
+        document.getElementById('pageLabel').textContent = `Page ${page} of ${Math.max(1, Math.ceil(totalItems / perPage))}`;
+        document.getElementById('prevBtn').disabled = page <= 1;
+        document.getElementById('nextBtn').disabled = page * perPage >= totalItems;
+
+        if(!data.items || data.items.length === 0){
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No incidents recorded yet.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = data.items.map(a => `
+            <tr>
+                <td>${a.disaster || 'Unknown'}</td>
+                <td><span class="badge ${SEV_CLASS[a.severity] || 'info'}">${a.severity || 'N/A'}</span></td>
+                <td>${a.affected_area || 'N/A'}</td>
+                <td>${a.affected_radius || 'N/A'}</td>
+                <td>${a.estimated_displaced || 'N/A'}</td>
+                <td style="color:#888; font-size:0.78rem;">${a.timestamp || ''}</td>
+            </tr>
+        `).join('');
+    } catch(e){
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">⚠️ Could not load history.</td></tr>';
+    }
+}
+
+function changePage(delta){
+    const next = currentPage + delta;
+    if(next < 1) return;
+    currentPage = next;
+    loadHistory(currentPage);
+}
+
+loadHistory(currentPage);
+{% endblock %}

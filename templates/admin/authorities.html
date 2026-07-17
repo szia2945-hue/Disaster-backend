@@ -1,0 +1,105 @@
+{% extends "admin/_base.html" %}
+{% block title %}Authorities{% endblock %}
+{% block page_title %}Authorities Management{% endblock %}
+{% block content %}
+
+<p style="color:#888; font-size:0.85rem; margin-bottom:1.2rem;">
+    These are the real contacts alerted by SMS/email whenever the AI confirms a disaster with
+    High or Critical severity. Add every authority your response plan depends on.
+</p>
+
+<div style="display:grid; grid-template-columns: 1fr 340px; gap:1.2rem;" class="auth-grid">
+    <div class="panel">
+        <div class="panel-header"><span>Configured Authorities ({{ authorities|length }})</span></div>
+        <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Role</th><th>Phone</th><th>Email</th><th>Status</th><th></th></tr></thead>
+            <tbody id="authTable">
+            {% for a in authorities %}
+                <tr id="auth-{{ a.id }}">
+                    <td>{{ a.name }}</td>
+                    <td><span class="badge info">{{ a.type }}</span></td>
+                    <td style="color:#888;">{{ a.role or '—' }}</td>
+                    <td style="color:#888;">{{ a.phone or '—' }}</td>
+                    <td style="color:#888;">{{ a.email or '—' }}</td>
+                    <td>
+                        <span class="badge {% if a.active %}on{% else %}off{% endif %}" id="auth-status-{{ a.id }}">
+                            {{ 'Active' if a.active else 'Paused' }}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn small" onclick="toggleAuthority({{ a.id }})">
+                            {{ 'Pause' if a.active else 'Activate' }}
+                        </button>
+                        <button class="btn small danger" onclick="deleteAuthority({{ a.id }})">Remove</button>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="empty-state">No authorities configured yet — add one from the form.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel" style="padding:1.2rem; height:fit-content;">
+        <div style="font-weight:700; font-size:0.9rem; margin-bottom:1rem;">Add Authority</div>
+        <div class="form-row"><label>Name</label><input id="aName" placeholder="e.g. Rescue 1122 - Rawalpindi"></div>
+        <div class="form-row">
+            <label>Type</label>
+            <select id="aType">
+                {% for t in authority_types %}
+                <option value="{{ t }}">{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-row"><label>Role / Responsibility</label><input id="aRole" placeholder="e.g. Overall coordination"></div>
+        <div class="form-row"><label>Phone</label><input id="aPhone" placeholder="e.g. +92 300 1234567"></div>
+        <div class="form-row"><label>Email</label><input id="aEmail" placeholder="e.g. ops@rescue1122.gov.pk"></div>
+        <button class="btn primary" style="width:100%;" onclick="createAuthority()">Add Authority</button>
+        <div id="authMsg" style="font-size:0.78rem; color:#e94560; margin-top:0.6rem;"></div>
+    </div>
+</div>
+
+{% endblock %}
+{% block extra_style %}
+@media (max-width: 860px){ .auth-grid { grid-template-columns: 1fr !important; } }
+{% endblock %}
+{% block extra_script %}
+async function toggleAuthority(id){
+    const res = await fetch(`/api/admin/authorities/${id}/toggle-active`, {
+        method:'POST', headers:{ 'X-CSRF-Token': window.CSRF_TOKEN }
+    });
+    const data = await res.json();
+    if(!res.ok){ alert(data.error || 'Failed'); return; }
+    const badge = document.getElementById(`auth-status-${id}`);
+    badge.textContent = data.active ? 'Active' : 'Paused';
+    badge.className = 'badge ' + (data.active ? 'on' : 'off');
+    event.target.textContent = data.active ? 'Pause' : 'Activate';
+}
+
+async function deleteAuthority(id){
+    if(!confirm('Remove this authority?')) return;
+    const res = await fetch(`/api/admin/authorities/${id}`, { method:'DELETE', headers:{ 'X-CSRF-Token': window.CSRF_TOKEN } });
+    if(res.ok) document.getElementById(`auth-${id}`).remove();
+}
+
+async function createAuthority(){
+    const name = document.getElementById('aName').value.trim();
+    const type = document.getElementById('aType').value;
+    const role = document.getElementById('aRole').value.trim();
+    const phone = document.getElementById('aPhone').value.trim();
+    const email = document.getElementById('aEmail').value.trim();
+    const msg = document.getElementById('authMsg');
+    msg.textContent = '';
+
+    if(!name){ msg.textContent = 'Name is required.'; return; }
+    if(!phone && !email){ msg.textContent = 'Provide at least a phone number or an email.'; return; }
+
+    const res = await fetch('/api/admin/authorities', {
+        method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN},
+        body: JSON.stringify({ name, type, role, phone, email })
+    });
+    const data = await res.json();
+    if(!res.ok){ msg.textContent = data.error || 'Failed to add authority.'; return; }
+    window.location.reload();
+}
+{% endblock %}

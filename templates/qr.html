@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan QR | Disaster AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:'Inter',sans-serif;
+            background:#07070f; color:#fff;
+            min-height:100vh;
+            display:flex; flex-direction:column;
+            align-items:center; justify-content:center;
+            padding:2rem; text-align:center;
+        }
+
+        /* BG */
+        body::before {
+            content:''; position:fixed; inset:0; z-index:0;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(233,69,96,0.12), transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(34,197,94,0.08), transparent 50%);
+            pointer-events:none;
+        }
+
+        .wrap { position:relative; z-index:1; max-width:480px; width:100%; }
+
+        /* HEADER */
+        .logo {
+            display:flex; align-items:center; justify-content:center; gap:0.6rem;
+            font-family:'Space Grotesk',sans-serif; font-size:1.4rem; font-weight:700;
+            margin-bottom:2rem;
+        }
+        .logo-icon {
+            width:40px; height:40px;
+            background:linear-gradient(135deg,#e94560,#c23152);
+            border-radius:12px; display:flex; align-items:center;
+            justify-content:center; font-size:1.1rem;
+            box-shadow:0 0 20px rgba(233,69,96,0.4);
+        }
+
+        /* QR CARD */
+        .qr-card {
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.08);
+            border-radius:24px; padding:2rem;
+            margin-bottom:1.5rem;
+            position:relative; overflow:hidden;
+        }
+        .qr-card::before {
+            content:''; position:absolute;
+            top:0; left:0; right:0; height:2px;
+            background:linear-gradient(90deg, transparent, #e94560, transparent);
+        }
+
+        .qr-label {
+            font-size:0.72rem; text-transform:uppercase;
+            letter-spacing:2px; color:#888;
+            margin-bottom:1.2rem;
+        }
+
+        /* QR IMAGE */
+        .qr-img-wrap {
+            display:inline-block; padding:1rem;
+            background:#0a0a14; border-radius:16px;
+            border:2px solid rgba(233,69,96,0.2);
+            margin-bottom:1.2rem;
+            box-shadow:0 0 30px rgba(233,69,96,0.15);
+            position:relative;
+        }
+        .qr-img-wrap img {
+            width:220px; height:220px;
+            display:block; border-radius:8px;
+        }
+        /* Corner markers */
+        .qr-corner {
+            position:absolute; width:20px; height:20px;
+            border-color:#e94560; border-style:solid;
+        }
+        .qr-corner.tl { top:6px; left:6px; border-width:3px 0 0 3px; border-radius:4px 0 0 0; }
+        .qr-corner.tr { top:6px; right:6px; border-width:3px 3px 0 0; border-radius:0 4px 0 0; }
+        .qr-corner.bl { bottom:6px; left:6px; border-width:0 0 3px 3px; border-radius:0 0 0 4px; }
+        .qr-corner.br { bottom:6px; right:6px; border-width:0 3px 3px 0; border-radius:0 0 4px 0; }
+
+        /* URL */
+        .url-box {
+            display:flex; align-items:center; justify-content:center; gap:0.6rem;
+            background:rgba(233,69,96,0.08); border:1px solid rgba(233,69,96,0.2);
+            border-radius:12px; padding:0.7rem 1rem;
+            margin-bottom:0.8rem;
+        }
+        .url-text {
+            font-family:monospace; font-size:1rem; font-weight:700;
+            color:#e94560; letter-spacing:0.5px;
+        }
+        .copy-btn {
+            background:rgba(233,69,96,0.15); border:none;
+            color:#e94560; padding:0.3rem 0.6rem; border-radius:8px;
+            cursor:pointer; font-size:0.8rem; transition:background 0.2s;
+        }
+        .copy-btn:hover { background:rgba(233,69,96,0.25); }
+
+        .ip-detail { font-size:0.78rem; color:#666; margin-bottom:0; }
+
+        /* STEPS */
+        .steps { margin-bottom:1.5rem; }
+        .steps-title {
+            font-size:0.75rem; text-transform:uppercase; letter-spacing:1.5px;
+            color:#666; margin-bottom:0.8rem;
+        }
+        .step-list { display:flex; flex-direction:column; gap:0.5rem; }
+        .step-item {
+            display:flex; align-items:center; gap:0.8rem;
+            background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);
+            border-radius:12px; padding:0.7rem 1rem; text-align:left;
+            font-size:0.82rem;
+        }
+        .step-num {
+            width:26px; height:26px; border-radius:50%; flex-shrink:0;
+            background:linear-gradient(135deg,#e94560,#c23152);
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.75rem; font-weight:800;
+        }
+        .step-text { color:#ccc; }
+        .step-text strong { color:#fff; }
+
+        /* PLATFORMS */
+        .platforms {
+            display:grid; grid-template-columns:1fr 1fr;
+            gap:0.6rem; margin-bottom:1.5rem;
+        }
+        .plat-card {
+            background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);
+            border-radius:12px; padding:0.8rem;
+        }
+        .plat-icon { font-size:1.4rem; margin-bottom:0.3rem; }
+        .plat-name { font-size:0.78rem; font-weight:700; margin-bottom:0.2rem; }
+        .plat-step { font-size:0.7rem; color:#888; }
+
+        /* AUTO REFRESH */
+        .refresh-info {
+            font-size:0.72rem; color:#555;
+            margin-bottom:1.5rem;
+        }
+        .refresh-info i { color:#e94560; }
+
+        /* BACK BTN */
+        .back-btn {
+            display:inline-flex; align-items:center; gap:0.5rem;
+            background:rgba(233,69,96,0.1); border:1px solid rgba(233,69,96,0.25);
+            color:#e94560; padding:0.7rem 1.5rem; border-radius:12px;
+            text-decoration:none; font-weight:700; font-size:0.88rem;
+            transition:all 0.2s;
+        }
+        .back-btn:hover { background:rgba(233,69,96,0.2); transform:translateY(-2px); }
+
+        /* COPIED TOAST */
+        .copied-msg {
+            position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(60px);
+            background:#22c55e; color:#000; padding:0.6rem 1.4rem;
+            border-radius:50px; font-weight:700; font-size:0.85rem;
+            transition:transform 0.3s; z-index:999;
+        }
+        .copied-msg.show { transform:translateX(-50%) translateY(0); }
+
+        /* PULSE animation on QR */
+        @keyframes qrPulse {
+            0%,100% { box-shadow:0 0 20px rgba(233,69,96,0.15); }
+            50%      { box-shadow:0 0 40px rgba(233,69,96,0.35); }
+        }
+        .qr-img-wrap { animation:qrPulse 3s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <!-- LOGO -->
+    <div class="logo">
+        <div class="logo-icon">🛡️</div>
+        <span>Disaster AI</span>
+    </div>
+
+    <!-- QR CARD -->
+    <div class="qr-card">
+        <div class="qr-label">📱 Scan to open on your phone</div>
+
+        <!-- QR IMAGE -->
+        <div class="qr-img-wrap">
+            <img src="/qr-image" alt="QR Code" id="qrImg">
+            <div class="qr-corner tl"></div>
+            <div class="qr-corner tr"></div>
+            <div class="qr-corner bl"></div>
+            <div class="qr-corner br"></div>
+        </div>
+
+        <!-- URL -->
+        <div class="url-box">
+            <span class="url-text" id="urlText">{{ url }}</span>
+            <button class="copy-btn" onclick="copyURL()">
+                <i class="fas fa-copy"></i> Copy
+            </button>
+        </div>
+
+        <div class="ip-detail">
+            IP: <strong>{{ ip }}</strong> — Port: <strong>5000</strong> —
+            Make sure phone is on <strong>same WiFi</strong>
+        </div>
+    </div>
+
+    <!-- STEPS -->
+    <div class="steps">
+        <div class="steps-title">How to install on phone</div>
+        <div class="step-list">
+            <div class="step-item">
+                <div class="step-num">1</div>
+                <div class="step-text"><strong>Scan QR code</strong> with your phone camera</div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">2</div>
+                <div class="step-text">App opens in <strong>Chrome browser</strong></div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">3</div>
+                <div class="step-text">Tap <strong>3 dots menu → Add to Home Screen</strong></div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">4</div>
+                <div class="step-text"><strong>Install</strong> → App icon appears on home screen ✅</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLATFORMS -->
+    <div class="platforms">
+        <div class="plat-card">
+            <div class="plat-icon">🤖</div>
+            <div class="plat-name">Android</div>
+            <div class="plat-step">Chrome → 3 dots → Install App</div>
+        </div>
+        <div class="plat-card">
+            <div class="plat-icon">🍎</div>
+            <div class="plat-name">iPhone</div>
+            <div class="plat-step">Safari → Share → Add to Home Screen</div>
+        </div>
+    </div>
+
+    <!-- AUTO REFRESH INFO -->
+    <div class="refresh-info">
+        <i class="fas fa-sync-alt"></i>
+        QR auto-refreshes every 30 seconds if IP changes
+    </div>
+
+    <!-- BACK -->
+    <a href="/" class="back-btn">
+        <i class="fas fa-arrow-left"></i> Back to Home
+    </a>
+
+</div>
+
+<!-- COPIED TOAST -->
+<div class="copied-msg" id="copiedMsg">✅ URL Copied!</div>
+
+<script>
+    // Copy URL
+    function copyURL() {
+        const url = document.getElementById('urlText').textContent;
+        navigator.clipboard.writeText(url).then(() => {
+            const msg = document.getElementById('copiedMsg');
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 2000);
+        });
+    }
+
+    // Auto refresh QR every 30s (IP might change)
+    setInterval(() => {
+        const img = document.getElementById('qrImg');
+        img.src = '/qr-image?' + Date.now();
+    }, 30000);
+
+    // Also refresh page every 2 minutes
+    setTimeout(() => window.location.reload(), 120000);
+</script>
+</body>
+</html>

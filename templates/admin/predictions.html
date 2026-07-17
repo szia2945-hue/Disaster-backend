@@ -1,0 +1,33 @@
+{% extends "admin/_base.html" %}
+{% block title %}AI Predictions{% endblock %}
+{% block page_title %}AI Prediction History{% endblock %}
+{% block content %}
+
+<div class="panel">
+    <div class="panel-header"><span>Recent Predictions ({{ records|length }})</span></div>
+    <table>
+        <thead><tr><th>Label</th><th>Confidence</th><th>Disaster?</th><th>Severity</th><th>Location</th><th>Time</th></tr></thead>
+        <tbody>
+        {% for r in records %}
+            <tr>
+                <td>{{ r.label }}</td>
+                <td>{{ "%.1f"|format(r.confidence) }}%</td>
+                <td>
+                    {% if r.is_disaster %}
+                        <span class="badge critical">Yes</span>
+                    {% else %}
+                        <span class="badge on">No</span>
+                    {% endif %}
+                </td>
+                <td style="color:#888;">{{ r.severity or '—' }}</td>
+                <td style="color:#888;">{{ r.location or '—' }}</td>
+                <td style="color:#888; font-size:0.78rem;">{{ r.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6" class="empty-state">No predictions run yet. Try the /detect page.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

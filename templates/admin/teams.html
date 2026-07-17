@@ -1,0 +1,81 @@
+{% extends "admin/_base.html" %}
+{% block title %}Rescue Teams{% endblock %}
+{% block page_title %}Rescue Team Management{% endblock %}
+{% block content %}
+
+<div style="display:grid; grid-template-columns: 1fr 320px; gap:1.2rem;" class="teams-grid">
+    <div class="panel">
+        <div class="panel-header"><span>Teams ({{ teams|length }})</span></div>
+        <table>
+            <thead><tr><th>Team</th><th>Area</th><th>Members</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+            <tbody id="teamTable">
+            {% for t in teams %}
+                <tr id="team-{{ t.id }}">
+                    <td>{{ t.name }}</td>
+                    <td>{{ t.area }}</td>
+                    <td>{{ t.members_count }}</td>
+                    <td style="color:#888;">{{ t.contact or '—' }}</td>
+                    <td>
+                        <select onchange="updateStatus({{ t.id }}, this.value)" style="width:auto; padding:0.3rem 0.6rem; font-size:0.78rem;">
+                            <option value="Available" {% if t.status=='Available' %}selected{% endif %}>Available</option>
+                            <option value="Deployed" {% if t.status=='Deployed' %}selected{% endif %}>Deployed</option>
+                            <option value="Off-duty" {% if t.status=='Off-duty' %}selected{% endif %}>Off-duty</option>
+                        </select>
+                    </td>
+                    <td><button class="btn small danger" onclick="deleteTeam({{ t.id }})">Remove</button></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="empty-state">No rescue teams yet — add one from the form.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel" style="padding:1.2rem; height:fit-content;">
+        <div style="font-weight:700; font-size:0.9rem; margin-bottom:1rem;">Add Team</div>
+        <div class="form-row"><label>Team name</label><input id="tName" placeholder="e.g. Rescue 1122 - Sector B"></div>
+        <div class="form-row"><label>Area</label><input id="tArea" placeholder="e.g. Rawalpindi"></div>
+        <div class="form-row"><label>Members</label><input id="tMembers" type="number" min="0" placeholder="e.g. 8"></div>
+        <div class="form-row"><label>Contact</label><input id="tContact" placeholder="e.g. +92 300 1234567"></div>
+        <button class="btn primary" style="width:100%;" onclick="createTeam()">Add Team</button>
+        <div id="teamMsg" style="font-size:0.78rem; color:#e94560; margin-top:0.6rem;"></div>
+    </div>
+</div>
+
+{% endblock %}
+{% block extra_style %}
+@media (max-width: 860px){ .teams-grid { grid-template-columns: 1fr !important; } }
+{% endblock %}
+{% block extra_script %}
+async function updateStatus(teamId, status){
+    await fetch(`/api/admin/teams/${teamId}/status`, {
+        method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN},
+        body: JSON.stringify({ status })
+    });
+}
+
+async function deleteTeam(teamId){
+    if(!confirm('Remove this team?')) return;
+    const res = await fetch(`/api/admin/teams/${teamId}`, { method:'DELETE', headers:{ 'X-CSRF-Token': window.CSRF_TOKEN } });
+    if(res.ok) document.getElementById(`team-${teamId}`).remove();
+}
+
+async function createTeam(){
+    const name = document.getElementById('tName').value.trim();
+    const area = document.getElementById('tArea').value.trim();
+    const members_count = document.getElementById('tMembers').value || 0;
+    const contact = document.getElementById('tContact').value.trim();
+    const msg = document.getElementById('teamMsg');
+    msg.textContent = '';
+
+    if(!name || !area){ msg.textContent = 'Team name and area are required.'; return; }
+
+    const res = await fetch('/api/admin/teams', {
+        method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN},
+        body: JSON.stringify({ name, area, members_count, contact })
+    });
+    const data = await res.json();
+    if(!res.ok){ msg.textContent = data.error || 'Failed to add team.'; return; }
+    window.location.reload();
+}
+{% endblock %}

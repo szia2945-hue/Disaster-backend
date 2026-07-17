@@ -1,0 +1,19 @@
+{% extends "admin/_base.html" %}
+{% block title %}Image Gallery{% endblock %}
+{% block page_title %}Uploaded Image Gallery{% endblock %}
+{% block content %}
+
+{% if files %}
+<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:0.9rem;">
+    {% for f in files %}
+    <a href="/uploads/{{ f }}" target="_blank" class="panel" style="overflow:hidden; text-decoration:none; display:block;">
+        <img src="/uploads/{{ f }}" alt="{{ f }}" style="width:100%; height:140px; object-fit:cover; display:block;">
+        <div style="padding:0.5rem 0.7rem; font-size:0.72rem; color:#888; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ f }}</div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="panel"><div class="empty-state">No uploaded images yet. Images submitted via /detect will appear here.</div></div>
+{% endif %}
+
+{% endblock %}

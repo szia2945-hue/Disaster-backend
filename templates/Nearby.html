@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Help | Disaster Response</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #06060e;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem 1rem;
+        }
+        .container { max-width: 960px; width: 100%; }
+
+        h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.3rem; }
+        h1 i { color: #e94560; }
+        .subtitle { color: #888; margin-bottom: 1.2rem; font-size: 0.9rem; }
+
+        /* ---- FILTER TABS ---- */
+        .filter-tabs {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+        }
+        .tab-btn {
+            padding: 0.45rem 1.1rem;
+            border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.04);
+            color: #aaa;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover  { border-color: #e94560; color: #fff; }
+        .tab-btn.active { background: #e94560; border-color: #e94560; color: #fff; }
+
+        /* ---- MAIN LAYOUT ---- */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+        @media (max-width: 850px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 0.85rem 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .panel-header i { color: #e94560; margin-right: 0.5rem; }
+
+        #nearbyMap { height: 480px; width: 100%; }
+
+        /* ---- PLACE LIST ---- */
+        .place-list { max-height: 480px; overflow-y: auto; }
+        .place-list::-webkit-scrollbar { width: 4px; }
+        .place-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+        .place-item {
+            padding: 0.85rem 1.1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .place-item:hover    { background: rgba(255,255,255,0.04); }
+        .place-item.selected { background: rgba(233,69,96,0.08); border-left: 3px solid #e94560; }
+        .place-item:last-child { border-bottom: none; }
+
+        .pi-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.3rem;
+        }
+        .pi-name { font-weight: 700; font-size: 0.88rem; flex: 1; margin-right: 0.5rem; }
+        .pi-dist {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #22c55e;
+            white-space: nowrap;
+        }
+        .pi-type  { font-size: 0.75rem; color: #888; margin-bottom: 0.3rem; }
+        .pi-addr  { font-size: 0.75rem; color: #666; }
+
+        .pi-actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+        .pi-btn {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.25rem 0.7rem;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .pi-btn:hover { opacity: 0.8; }
+        .pi-btn.nav   { background: rgba(96,165,250,0.2);  color: #60a5fa; }
+        .pi-btn.call  { background: rgba(34,197,94,0.2);   color: #22c55e; }
+        .pi-btn.focus { background: rgba(233,69,96,0.15);  color: #e94560; }
+
+        /* type badge */
+        .type-badge {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.12rem 0.5rem;
+            border-radius: 50px;
+            margin-right: 0.3rem;
+        }
+        .tb-hospital { background: rgba(239,68,68,0.2);   color: #f87171; }
+        .tb-rescue   { background: rgba(249,115,22,0.2);  color: #fb923c; }
+        .tb-police   { background: rgba(59,130,246,0.2);  color: #60a5fa; }
+        .tb-shelter  { background: rgba(34,197,94,0.2);   color: #4ade80; }
+        .tb-fire     { background: rgba(234,179,8,0.2);   color: #facc15; }
+
+        /* ---- STATUS BAR ---- */
+        .status-bar {
+            padding: 0.7rem 1.2rem;
+            font-size: 0.82rem;
+            color: #888;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* ---- LOADING ---- */
+        .loading-overlay {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: #888;
+            gap: 0.8rem;
+        }
+        .loading-overlay i { font-size: 2rem; color: #e94560; }
+
+        /* ---- MY LOCATION BTN ---- */
+        .my-loc-btn {
+            background: rgba(233,69,96,0.15);
+            border: 1px solid rgba(233,69,96,0.3);
+            color: #e94560;
+            padding: 0.45rem 1rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .my-loc-btn:hover { background: rgba(233,69,96,0.25); }
+
+        /* ---- NAV ---- */
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .nav-links a { color: #b0b0c0; text-decoration: none; font-weight: 500; font-size: 0.9rem; transition: color 0.3s; }
+        .nav-links a:hover { color: #e94560; }
+
+        .count-badge {
+            background: #e94560;
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.1rem 0.45rem;
+            border-radius: 50px;
+            margin-left: 0.3rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <h1><i class="fas fa-map-marked-alt"></i> Nearby Help Finder</h1>
+    <p class="subtitle">Find hospitals, rescue centers, police stations & shelters near you</p>
+
+    <!-- FILTER TABS -->
+    <div class="filter-tabs">
+        <button class="tab-btn active" onclick="filterPlaces('all',   this)">🗺️ All</button>
+        <button class="tab-btn"        onclick="filterPlaces('hospital', this)">🏥 Hospitals</button>
+        <button class="tab-btn"        onclick="filterPlaces('rescue',   this)">🚑 Rescue</button>
+        <button class="tab-btn"        onclick="filterPlaces('police',   this)">👮 Police</button>
+        <button class="tab-btn"        onclick="filterPlaces('shelter',  this)">🏕️ Shelters</button>
+        <button class="tab-btn"        onclick="filterPlaces('fire',     this)">🚒 Fire Station</button>
+    </div>
+
+    <!-- MAP + LIST -->
+    <div class="main-grid">
+
+        <!-- MAP -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-map"></i> Live Map</span>
+                <button class="my-loc-btn" onclick="goToMyLocation()">
+                    <i class="fas fa-crosshairs"></i> My Location
+                </button>
+            </div>
+            <div id="nearbyMap"></div>
+            <div class="status-bar">
+                <span id="mapStatus">📍 Detecting your location...</span>
+                <span id="placeCount"></span>
+            </div>
+        </div>
+
+        <!-- PLACE LIST -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-list"></i> Nearby Places</span>
+                <span id="listCount" style="font-size:0.78rem; color:#888;"></span>
+            </div>
+            <div class="place-list" id="placeList">
+                <div class="loading-overlay">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Getting your location...</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="nav-links">
+    <a href="/"><i class="fas fa-home"></i> Home</a>
+    <a href="/detect"><i class="fas fa-camera"></i> Detect</a>
+    <a href="/emergency"><i class="fas fa-life-ring"></i> SOS</a>
+    <a href="/dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+</div>
+
+<script>
+    // ====================================================
+    // MAP INIT
+    // ====================================================
+    const map = L.map('nearbyMap', { zoomControl: true }).setView([33.6844, 73.0479], 13);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+    }).addTo(map);
+
+    let userLat = null, userLng = null;
+    let userMarker = null;
+    let allMarkers = [];
+    let allPlaces  = [];
+    let activeFilter = 'all';
+    let selectedIndex = -1;
+
+    // ====================================================
+    // PLACE DATABASE — Pakistan (Rawalpindi/Islamabad area + major cities)
+    // In production: replace with Overpass API or Google Places
+    // ====================================================
+    const PLACES_DB = [
+        // ---- HOSPITALS ----
+        { name: "Pakistan Institute of Medical Sciences (PIMS)",  type: "hospital", lat: 33.7215, lng: 73.0551, phone: "051-9261170", address: "G-8/3, Islamabad" },
+        { name: "Holy Family Hospital",                           type: "hospital", lat: 33.5987, lng: 73.0551, phone: "051-9290301", address: "Satellite Town, Rawalpindi" },
+        { name: "Benazir Bhutto Hospital",                        type: "hospital", lat: 33.6162, lng: 73.0651, phone: "051-9281216", address: "Murree Road, Rawalpindi" },
+        { name: "District Headquarters Hospital",                 type: "hospital", lat: 33.5890, lng: 73.0477, phone: "051-9272400", address: "Rawalpindi Cantt" },
+        { name: "Shifa International Hospital",                   type: "hospital", lat: 33.7100, lng: 73.0478, phone: "051-8464646", address: "Pitras Bukhari Rd, Islamabad" },
+        { name: "Ali Medical Centre",                             type: "hospital", lat: 33.6750, lng: 73.0529, phone: "051-2815501", address: "F-8 Markaz, Islamabad" },
+
+        // ---- RESCUE CENTERS ----
+        { name: "Rescue 1122 — Rawalpindi HQ",    type: "rescue", lat: 33.6035, lng: 73.0479, phone: "1122", address: "Rawalpindi" },
+        { name: "Rescue 1122 — Islamabad",        type: "rescue", lat: 33.7204, lng: 73.0405, phone: "1122", address: "Islamabad" },
+        { name: "Edhi Foundation — Rawalpindi",   type: "rescue", lat: 33.5975, lng: 73.0531, phone: "115",  address: "Rawalpindi" },
+        { name: "NDMA Emergency Operations",      type: "rescue", lat: 33.7294, lng: 73.0931, phone: "1700", address: "Sector H-8, Islamabad" },
+        { name: "PDMA Punjab Office",             type: "rescue", lat: 31.5497, lng: 74.3436, phone: "0800-02542", address: "Lahore" },
+        { name: "Red Crescent Society Pakistan",  type: "rescue", lat: 33.7200, lng: 73.0590, phone: "051-9255511", address: "Islamabad" },
+
+        // ---- POLICE STATIONS ----
+        { name: "Rawalpindi City Police HQ",      type: "police", lat: 33.5975, lng: 73.0452, phone: "051-9272255", address: "Rawalpindi" },
+        { name: "Islamabad Capital Police HQ",    type: "police", lat: 33.7215, lng: 73.0600, phone: "051-9261234", address: "Islamabad" },
+        { name: "Saddar Police Station",          type: "police", lat: 33.6010, lng: 73.0551, phone: "051-9272300", address: "Saddar, Rawalpindi" },
+        { name: "Aabpara Police Station",         type: "police", lat: 33.7119, lng: 73.0901, phone: "051-9261300", address: "G-6, Islamabad" },
+        { name: "Golra Sharif Police Station",    type: "police", lat: 33.6350, lng: 72.9800, phone: "051-2225100", address: "Golra, Islamabad" },
+
+        // ---- SHELTERS ----
+        { name: "Govt Emergency Relief Camp — F9 Park",  type: "shelter", lat: 33.6950, lng: 73.0041, phone: "1700", address: "F-9 Park, Islamabad" },
+        { name: "Flood Relief Camp — Liaquat Bagh",      type: "shelter", lat: 33.6102, lng: 73.0551, phone: "051-9272100", address: "Liaquat Bagh, Rawalpindi" },
+        { name: "NDMA Relief Center — Expo Centre",      type: "shelter", lat: 33.7050, lng: 73.0478, phone: "1700", address: "Islamabad Expo Centre" },
+        { name: "Al-Khidmat Welfare Shelter",            type: "shelter", lat: 33.6200, lng: 73.0650, phone: "051-4840200", address: "Rawalpindi" },
+
+        // ---- FIRE STATIONS ----
+        { name: "Fire Brigade — Rawalpindi HQ",    type: "fire", lat: 33.6015, lng: 73.0551, phone: "16", address: "Rawalpindi" },
+        { name: "Fire Brigade — Islamabad",        type: "fire", lat: 33.7100, lng: 73.0378, phone: "16", address: "Islamabad" },
+        { name: "Fire Station — Satellite Town",   type: "fire", lat: 33.6050, lng: 73.0200, phone: "051-9272150", address: "Satellite Town, Rawalpindi" },
+    ];
+
+    // ====================================================
+    // ICONS PER TYPE
+    // ====================================================
+    const TYPE_CONFIG = {
+        hospital: { color: '#f87171', emoji: '🏥', label: 'Hospital' },
+        rescue:   { color: '#fb923c', emoji: '🚑', label: 'Rescue'   },
+        police:   { color: '#60a5fa', emoji: '👮', label: 'Police'   },
+        shelter:  { color: '#4ade80', emoji: '🏕️', label: 'Shelter'  },
+        fire:     { color: '#facc15', emoji: '🚒', label: 'Fire Stn' },
+    };
+
+    function makeIcon(type) {
+        const cfg = TYPE_CONFIG[type] || { color: '#888', emoji: '📍' };
+        return L.divIcon({
+            className: '',
+            html: `<div style="
+                background:${cfg.color};
+                width:32px; height:32px;
+                border-radius:50% 50% 50% 0;
+                transform:rotate(-45deg);
+                border:2px solid white;
+                box-shadow:0 0 8px ${cfg.color};
+                display:flex; align-items:center; justify-content:center;
+            "><span style="transform:rotate(45deg); font-size:13px;">${cfg.emoji}</span></div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 32],
+            popupAnchor: [0, -34]
+        });
+    }
+
+    function userIcon() {
+        return L.divIcon({
+            className: '',
+            html: `<div style="
+                background:#e94560;
+                width:20px; height:20px;
+                border-radius:50%;
+                border:3px solid white;
+                box-shadow:0 0 15px #e94560;
+            "></div>`,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+    }
+
+    // ====================================================
+    // DISTANCE CALCULATION (Haversine)
+    // ====================================================
+    function calcDistance(lat1, lng1, lat2, lng2) {
+        const R    = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a    = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                     Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+                     Math.sin(dLng/2) * Math.sin(dLng/2);
+        const c    = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    function formatDist(km) {
+        return km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km';
+    }
+
+    // ====================================================
+    // LIVE NEARBY PLACES — OpenStreetMap Overpass API
+    // Free, no API key needed. Finds real hospitals/police/fire
+    // stations/shelters near the user's actual GPS position,
+    // anywhere — not just the hardcoded Rawalpindi/Islamabad list.
+    // The curated PLACES_DB above is kept and merged in too, since
+    // it has verified emergency phone numbers OSM often lacks.
+    // ====================================================
+    const OSM_TYPE_MAP = {
+        hospital: 'hospital',
+        police: 'police',
+        fire_station: 'fire',
+        ambulance_station: 'rescue',
+        shelter: 'shelter',
+    };
+
+    function buildOverpassQuery(lat, lng, radiusMeters) {
+        return `[out:json][timeout:15];(
+            node["amenity"="hospital"](around:${radiusMeters},${lat},${lng});
+            node["amenity"="police"](around:${radiusMeters},${lat},${lng});
+            node["amenity"="fire_station"](around:${radiusMeters},${lat},${lng});
+            node["emergency"="ambulance_station"](around:${radiusMeters},${lat},${lng});
+            node["amenity"="shelter"](around:${radiusMeters},${lat},${lng});
+            node["social_facility"="shelter"](around:${radiusMeters},${lat},${lng});
+        );out body 60;`;
+    }
+
+    function osmAddress(tags) {
+        const parts = [tags['addr:street'], tags['addr:city']].filter(Boolean);
+        return parts.length ? parts.join(', ') : (tags['addr:full'] || '');
+    }
+
+    async function fetchLivePlaces(lat, lng, radiusMeters = 8000) {
+        const query = buildOverpassQuery(lat, lng, radiusMeters);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+        try {
+            const res = await fetch('https://overpass-api.de/api/interpreter', {
+                method: 'POST',
+                body: 'data=' + encodeURIComponent(query),
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (!res.ok) return [];
+
+            const data = await res.json();
+            return (data.elements || [])
+                .filter(el => el.tags && el.tags.name)
+                .map(el => {
+                    const rawType = el.tags.amenity || el.tags.emergency || el.tags.social_facility;
+                    return {
+                        name: el.tags.name,
+                        type: OSM_TYPE_MAP[rawType] || 'hospital',
+                        lat: el.lat,
+                        lng: el.lon,
+                        phone: el.tags.phone || el.tags['contact:phone'] || null,
+                        address: osmAddress(el.tags) || 'Nearby'
+                    };
+                });
+        } catch (e) {
+            clearTimeout(timeoutId);
+            console.warn('Live place lookup unavailable, using curated list only:', e.message);
+            return [];
+        }
+    }
+
+    // ====================================================
+    // RENDER PLACES
+    // ====================================================
+    function renderPlaces(places) {
+        clearMarkers();
+
+        const list = document.getElementById('placeList');
+
+        if (places.length === 0) {
+            list.innerHTML = '<div class="loading-overlay"><i class="fas fa-search"></i><span>No places found for this filter.</span></div>';
+            return;
+        }
+
+        document.getElementById('listCount').textContent  = places.length + ' found';
+        document.getElementById('placeCount').textContent = places.length + ' places shown';
+
+        list.innerHTML = places.map((p, i) => {
+            const cfg   = TYPE_CONFIG[p.type] || {};
+            const dist  = p.distance !== undefined ? formatDist(p.distance) : '—';
+            const badge = `<span class="type-badge tb-${p.type}">${cfg.emoji || ''} ${cfg.label || p.type}</span>`;
+
+            return `
+                <div class="place-item" id="place-${i}" onclick="selectPlace(${i})">
+                    <div class="pi-top">
+                        <span class="pi-name">${p.name}</span>
+                        <span class="pi-dist">📍 ${dist}</span>
+                    </div>
+                    <div class="pi-type">${badge}</div>
+                    <div class="pi-addr">${p.address || ''}</div>
+                    <div class="pi-actions">
+                        <button class="pi-btn focus" onclick="event.stopPropagation(); focusPlace(${i})">🗺️ Map</button>
+                        ${p.phone ? `<a class="pi-btn call" href="tel:${p.phone}" onclick="event.stopPropagation()">📞 ${p.phone}</a>` : ''}
+                        <a class="pi-btn nav" href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" onclick="event.stopPropagation()">🧭 Navigate</a>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Add markers
+        places.forEach((p, i) => {
+            const marker = L.marker([p.lat, p.lng], { icon: makeIcon(p.type) }).addTo(map);
+            const cfg    = TYPE_CONFIG[p.type] || {};
+            const dist   = p.distance !== undefined ? formatDist(p.distance) : '—';
+
+            marker.bindPopup(`
+                <div style="font-family:Inter,sans-serif; min-width:180px;">
+                    <div style="font-size:1rem; font-weight:700; margin-bottom:4px;">${cfg.emoji} ${p.name}</div>
+                    <div style="font-size:0.8rem; color:#555; margin-bottom:3px;">📍 ${dist} away</div>
+                    <div style="font-size:0.8rem; color:#555; margin-bottom:6px;">${p.address}</div>
+                    ${p.phone ? `<a href="tel:${p.phone}" style="
+                        background:#22c55e; color:white;
+                        padding:3px 10px; border-radius:20px;
+                        font-size:0.8rem; font-weight:700;
+                        text-decoration:none; display:inline-block;
+                    ">📞 ${p.phone}</a>` : ''}
+                </div>
+            `, { maxWidth: 220 });
+
+            marker.on('click', () => selectPlace(i, false));
+            allMarkers.push(marker);
+        });
+    }
+
+    function clearMarkers() {
+        allMarkers.forEach(m => map.removeLayer(m));
+        allMarkers = [];
+    }
+
+    function selectPlace(i, scroll = true) {
+        // Remove previous selection
+        document.querySelectorAll('.place-item').forEach(el => el.classList.remove('selected'));
+        const items = document.querySelectorAll('.place-item');
+        if (items[i]) {
+            items[i].classList.add('selected');
+            if (scroll) items[i].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Open marker popup
+        if (allMarkers[i]) {
+            allMarkers[i].openPopup();
+            map.setView(allMarkers[i].getLatLng(), 16, { animate: true });
+        }
+        selectedIndex = i;
+    }
+
+    function focusPlace(i) {
+        if (allMarkers[i]) {
+            map.setView(allMarkers[i].getLatLng(), 17, { animate: true });
+            allMarkers[i].openPopup();
+        }
+    }
+
+    // ====================================================
+    // FILTER
+    // ====================================================
+    function filterPlaces(type, btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = type;
+
+        let filtered = allPlaces;
+        if (type !== 'all') {
+            filtered = allPlaces.filter(p => p.type === type);
+        }
+        renderPlaces(filtered);
+    }
+
+    // ====================================================
+    // GET USER LOCATION & CALCULATE DISTANCES
+    // ====================================================
+    function loadWithLocation(lat, lng) {
+        userLat = lat;
+        userLng = lng;
+
+        // Place user marker
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.marker([lat, lng], { icon: userIcon() }).addTo(map);
+        userMarker.bindPopup('<b>📍 Your Location</b>').openPopup();
+        map.setView([lat, lng], 13);
+
+        // Add range circle
+        L.circle([lat, lng], {
+            radius: 5000,
+            color: '#e94560',
+            fillColor: '#e94560',
+            fillOpacity: 0.04,
+            weight: 1,
+            dashArray: '5,5'
+        }).addTo(map);
+
+        document.getElementById('mapStatus').textContent = '🔎 Searching nearby facilities...';
+
+        // Curated list (verified phone numbers) sorted by distance
+        const curated = PLACES_DB.map(p => ({
+            ...p,
+            distance: calcDistance(lat, lng, p.lat, p.lng)
+        }));
+
+        // Only keep curated entries within a reasonable range — otherwise
+        // someone outside Rawalpindi/Islamabad sees misleading "nearby" pins.
+        const curatedNearby = curated.filter(p => p.distance <= 60);
+
+        fetchLivePlaces(lat, lng).then(live => {
+            const liveWithDist = live.map(p => ({
+                ...p,
+                distance: calcDistance(lat, lng, p.lat, p.lng)
+            }));
+
+            // Merge, skipping live entries that basically duplicate a curated one
+            const merged = [...curatedNearby];
+            liveWithDist.forEach(lp => {
+                const isDupe = curatedNearby.some(cp =>
+                    cp.type === lp.type && calcDistance(cp.lat, cp.lng, lp.lat, lp.lng) < 0.15
+                );
+                if (!isDupe) merged.push(lp);
+            });
+
+            allPlaces = merged.sort((a, b) => a.distance - b.distance);
+
+            const usedLive = liveWithDist.length > 0;
+            document.getElementById('mapStatus').textContent = usedLive
+                ? `📍 Location found — showing ${allPlaces.length} nearby places (live data)`
+                : `📍 Location found — showing ${allPlaces.length} nearby places (curated list — live lookup unavailable)`;
+
+            renderPlaces(allPlaces);
+
+            if (allPlaces.length > 0) {
+                const bounds = L.latLngBounds([[lat, lng], ...allPlaces.slice(0, 20).map(p => [p.lat, p.lng])]);
+                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+            }
+        });
+    }
+
+    function loadWithDefaultLocation() {
+        // Default: Rawalpindi center
+        document.getElementById('mapStatus').textContent = '⚠️ Using default location (Rawalpindi) — allow GPS for accurate results';
+        loadWithLocation(33.6844, 73.0479);
+    }
+
+    function goToMyLocation() {
+        if (!navigator.geolocation) {
+            loadWithDefaultLocation();
+            return;
+        }
+        document.getElementById('mapStatus').textContent = '🔄 Getting your location...';
+        navigator.geolocation.getCurrentPosition(
+            pos => loadWithLocation(pos.coords.latitude, pos.coords.longitude),
+            ()  => loadWithDefaultLocation(),
+            { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+        );
+    }
+
+    // ====================================================
+    // INIT
+    // ====================================================
+    window.addEventListener('load', () => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                pos => loadWithLocation(pos.coords.latitude, pos.coords.longitude),
+                ()  => loadWithDefaultLocation(),
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+            );
+        } else {
+            loadWithDefaultLocation();
+        }
+    });
+</script>
+<script src="/static/js/notifications.js"></script>
+</body>
+</html>

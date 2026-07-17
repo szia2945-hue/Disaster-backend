@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authority Dashboard | Disaster Response</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700;14..32,800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #06060e;
+            color: #fff;
+            min-height: 100vh;
+            padding: 1.5rem 1rem;
+            overflow-x: hidden;
+        }
+
+        /* =============================================
+           PROFESSIONAL COMMAND CENTER BACKGROUND
+           ============================================= */
+        .bg-wrap {
+            position: fixed; inset: 0; z-index: 0;
+            overflow: hidden; pointer-events: none;
+        }
+        .bg-orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(80px); opacity: 0.12;
+        }
+        .bg-orb.o1 {
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, #e94560, transparent);
+            top: -200px; left: -100px;
+            animation: orbFloat 20s ease-in-out infinite;
+        }
+        .bg-orb.o2 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, #22c55e, transparent);
+            bottom: -100px; right: -100px;
+            animation: orbFloat 25s ease-in-out infinite reverse;
+        }
+        .bg-orb.o3 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, #3b82f6, transparent);
+            top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            animation: orbFloat 18s ease-in-out infinite 5s;
+        }
+        @keyframes orbFloat {
+            0%,100% { transform: translate(0,0) scale(1); }
+            33%      { transform: translate(30px,-30px) scale(1.05); }
+            66%      { transform: translate(-20px,20px) scale(0.95); }
+        }
+
+        /* --- Floating Tech Shapes --- */
+        .shape-float {
+            position: absolute;
+            border: 1px solid rgba(233, 69, 96, 0.12);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(233, 69, 96, 0.04), transparent);
+            pointer-events: none;
+            animation: floatAround 25s infinite linear;
+        }
+        .shape-float:nth-child(4) { width: 300px; height: 300px; top: 10%; left: 5%; animation-duration: 30s; }
+        .shape-float:nth-child(5) { width: 450px; height: 450px; bottom: 0; right: 0; animation-duration: 35s; border-color: rgba(34, 197, 94, 0.08); }
+        .shape-float:nth-child(6) { width: 150px; height: 150px; top: 40%; left: 50%; border-color: rgba(59, 130, 246, 0.1); animation-duration: 20s; }
+
+        @keyframes floatAround {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            33% { transform: translate(40px, -40px) rotate(120deg) scale(1.1); }
+            66% { transform: translate(-30px, 30px) rotate(240deg) scale(0.9); }
+            100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+        }
+
+        /* --- Scanning Lines --- */
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #e94560, transparent);
+            opacity: 0.08;
+            animation: scanMove 4s linear infinite;
+            pointer-events: none;
+        }
+        .scan-line:nth-child(7) { top: 20%; animation-delay: 0s; }
+        .scan-line:nth-child(8) { top: 50%; animation-delay: 1.5s; width: 80%; left: 10%; }
+        .scan-line:nth-child(9) { top: 80%; animation-delay: 3s; }
+
+        @keyframes scanMove {
+            0% { transform: translateX(-100%) scaleX(0.5); opacity: 0; }
+            50% { opacity: 0.4; }
+            100% { transform: translateX(100%) scaleX(0.5); opacity: 0; }
+        }
+
+        /* --- Pulse Glow --- */
+        .pulse-glow {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(233, 69, 96, 0.06), transparent 70%);
+            animation: pulseRing 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .pulse-glow:nth-child(10) { width: 600px; height: 600px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .pulse-glow:nth-child(11) { width: 400px; height: 400px; top: 30%; left: 20%; animation-delay: 1s; background: radial-gradient(circle, rgba(59, 130, 246, 0.04), transparent); }
+
+        @keyframes pulseRing {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.3; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.6; }
+            100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.3; }
+        }
+
+        /* =============================================
+           MAIN CONTENT (z-index above bg)
+           ============================================= */
+        .content {
+            position: relative; z-index: 1;
+        }
+
+        /* --- User bar (added for auth) --- */
+        .user-bar {
+            display: flex; align-items: center; justify-content: flex-end;
+            gap: 0.8rem; margin-bottom: 1rem;
+        }
+        .user-bar .avatar {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: #e94560; color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.78rem;
+        }
+        .user-bar .u-name { font-size: 0.85rem; color: #ccc; }
+        .user-bar .logout-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+            padding: 0.4rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .user-bar .logout-btn:hover { border-color: rgba(233,69,96,0.4); color: #fff; }
+
+        h1 { font-family:'Space Grotesk', sans-serif; font-size: 1.85rem; font-weight: 700; letter-spacing:-0.01em; margin-bottom: 0.3rem; }
+        h1 i { color: #e94560; }
+        .subtitle { color: #888; margin-bottom: 1.5rem; font-size: 0.9rem; }
+
+        .hero-band {
+            position: relative;
+            padding: 0.5rem 0 0.5rem;
+            margin-bottom: 0.3rem;
+        }
+        .hero-band::before {
+            content: "";
+            position: absolute;
+            top: -1rem; left: -1rem; right: -1rem; bottom: -0.5rem;
+            z-index: -1;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+            background-size: 32px 32px;
+            mask-image: radial-gradient(ellipse 100% 100% at 50% 0%, black, transparent 75%);
+        }
+
+        /* ---- STAT CARDS ---- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 18px;
+            padding: 1.2rem 1rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        .stat-card:hover {
+            border-color: rgba(233,69,96,0.3);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            transform: translateY(-2px);
+        }
+        .stat-card .s-icon { font-size: 1.8rem; margin-bottom: 0.4rem; }
+        .stat-card .s-value { font-family:'Space Grotesk', sans-serif; font-size: 1.7rem; font-weight: 700; letter-spacing:-0.01em; }
+        .stat-card .s-label { font-family:'JetBrains Mono', monospace; font-size: 0.68rem; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.25rem; }
+        .stat-card.critical .s-value { color: #e94560; }
+        .stat-card.high     .s-value { color: #f97316; }
+        .stat-card.normal   .s-value { color: #22c55e; }
+        .stat-card.total    .s-value { color: #60a5fa; }
+
+        /* ---- MAIN LAYOUT ---- */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        .panel:hover {
+            border-color: rgba(233,69,96,0.2);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+        .panel-header {
+            padding: 1rem 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-family:'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: -0.005em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .panel-header i { color: #e94560; margin-right: 0.5rem; }
+
+        /* ---- MAP ---- */
+        #disasterMap {
+            height: 420px;
+            width: 100%;
+            background: #111;
+        }
+
+        /* ---- ALERT LIST ---- */
+        .alert-list { max-height: 420px; overflow-y: auto; }
+        .alert-list::-webkit-scrollbar { width: 4px; }
+        .alert-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+        .alert-item {
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .alert-item:hover { background: rgba(255,255,255,0.04); }
+        .alert-item:last-child { border-bottom: none; }
+
+        .alert-item .ai-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.3rem;
+        }
+        .alert-item .ai-name { font-weight: 700; font-size: 0.9rem; }
+        .sev-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .sev-dot.critical { background: #e94560; box-shadow: 0 0 6px #e94560; }
+        .sev-dot.high     { background: #f97316; box-shadow: 0 0 6px #f97316; }
+        .sev-dot.medium   { background: #eab308; box-shadow: 0 0 6px #eab308; }
+        .sev-dot.low      { background: #22c55e; }
+
+        .sev-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.6rem;
+            border-radius: 50px;
+        }
+        .sev-badge.critical { background: rgba(233,69,96,0.2);  color: #e94560; }
+        .sev-badge.high     { background: rgba(249,115,22,0.2); color: #f97316; }
+        .sev-badge.medium   { background: rgba(234,179,8,0.2);  color: #eab308; }
+        .sev-badge.low      { background: rgba(34,197,94,0.2);  color: #22c55e; }
+
+        .alert-item .ai-meta { font-size: 0.78rem; color: #777; }
+        .alert-item .ai-location { font-size: 0.78rem; color: #60a5fa; margin-top: 0.2rem; }
+
+        .empty-state {
+            padding: 3rem 1rem;
+            text-align: center;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        /* ---- BOTTOM SECTION ---- */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 700px) {
+            .bottom-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ---- SEVERITY CHART ---- */
+        .sev-bars { padding: 1rem 1.2rem; }
+        .sev-row { margin-bottom: 0.9rem; }
+        .sev-row-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.3rem; }
+        .sev-bar-bg { background: rgba(255,255,255,0.06); border-radius: 50px; height: 8px; overflow: hidden; }
+        .sev-bar-fill { height: 100%; border-radius: 50px; transition: width 1s ease; }
+
+        /* ---- SENSOR STATUS ---- */
+        .sensor-grid { padding: 1rem 1.2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+        .sensor-item {
+            background: rgba(255,255,255,0.04);
+            border-radius: 12px;
+            padding: 0.8rem;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s;
+        }
+        .sensor-item:hover {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(233,69,96,0.15);
+        }
+        .sensor-item .si-label { font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 0.8px; }
+        .sensor-item .si-value { font-size: 1.2rem; font-weight: 700; margin: 0.2rem 0; }
+        .sensor-item .si-status { font-size: 0.7rem; border-radius: 50px; padding: 0.15rem 0.5rem; display: inline-block; }
+        .si-status.ok      { background: rgba(34,197,94,0.15);  color: #22c55e; }
+        .si-status.warning { background: rgba(234,179,8,0.15);  color: #eab308; }
+        .si-status.danger  { background: rgba(233,69,96,0.15);  color: #e94560; }
+
+        /* ---- REFRESH ---- */
+        .refresh-btn {
+            background: rgba(233,69,96,0.15);
+            border: 1px solid rgba(233,69,96,0.3);
+            color: #e94560;
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .refresh-btn:hover { background: rgba(233,69,96,0.25); }
+
+        /* ---- NAV ---- */
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .nav-links a { color: #b0b0c0; text-decoration: none; font-weight: 500; font-size: 0.9rem; transition: color 0.3s; }
+        .nav-links a:hover { color: #e94560; }
+
+        /* Live pulse dot */
+        .live-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: livePulse 1.5s infinite;
+        }
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.4; transform: scale(1.4); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- =============================================
+     PROFESSIONAL BACKGROUND
+     ============================================= -->
+<div class="bg-wrap">
+    <!-- Orbs -->
+    <div class="bg-orb o1"></div>
+    <div class="bg-orb o2"></div>
+    <div class="bg-orb o3"></div>
+
+    <!-- Floating Shapes -->
+    <div class="shape-float"></div>
+    <div class="shape-float"></div>
+    <div class="shape-float"></div>
+
+    <!-- Scanning Lines -->
+    <div class="scan-line"></div>
+    <div class="scan-line"></div>
+    <div class="scan-line"></div>
+
+    <!-- Pulse Glow -->
+    <div class="pulse-glow"></div>
+    <div class="pulse-glow"></div>
+</div>
+
+<!-- =============================================
+     MAIN CONTENT
+     ============================================= -->
+<div class="content">
+
+    <div class="hero-band">
+    <!-- USER BAR (added for auth) -->
+    <div class="user-bar">
+        {% if user.role in ['Admin', 'NDMA', 'Rescue 1122'] %}
+        <a href="/admin" style="color:#e94560; text-decoration:none; font-size:0.85rem; font-weight:600;"><i class="fas fa-gauge-high"></i> Admin Panel</a>
+        {% endif %}
+        <span class="role-pill" style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; padding:0.25rem 0.6rem; border-radius:20px; background:rgba(233,69,96,0.15); color:#e94560;">{{ user.role }}</span>
+        <div class="avatar">{{ user.name[:2].upper() }}</div>
+        <span class="u-name">{{ user.name }}</span>
+        <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+
+    <h1><i class="fas fa-chart-pie"></i> Authority Dashboard</h1>
+    <p class="subtitle"><span class="live-dot"></span> Live Disaster Monitoring — Pakistan</p>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stats-grid">
+        <div class="stat-card total">
+            <div class="s-icon">📋</div>
+            <div class="s-value" id="statTotal">—</div>
+            <div class="s-label">Total Alerts</div>
+        </div>
+        <div class="stat-card critical">
+            <div class="s-icon">🔴</div>
+            <div class="s-value" id="statCritical">—</div>
+            <div class="s-label">Critical</div>
+        </div>
+        <div class="stat-card high">
+            <div class="s-icon">🟠</div>
+            <div class="s-value" id="statHigh">—</div>
+            <div class="s-label">High / Emergency</div>
+        </div>
+        <div class="stat-card normal">
+            <div class="s-icon">🟢</div>
+            <div class="s-value" id="statNormal">—</div>
+            <div class="s-label">Resolved / Low</div>
+        </div>
+    </div>
+
+    <!-- MAP + ALERT LIST -->
+    <div class="main-grid">
+
+        <!-- MAP -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-map-marked-alt"></i> Live Disaster Map — Pakistan</span>
+                <button class="refresh-btn" onclick="loadDashboard()"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div id="disasterMap"></div>
+        </div>
+
+        <!-- ALERT LIST -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-bell"></i> Recent Alerts</span>
+                <span id="alertCount" style="font-size:0.8rem; color:#888;"></span>
+            </div>
+            <div class="alert-list" id="alertList">
+                <div class="empty-state"><i class="fas fa-spinner fa-spin"></i><br>Loading alerts...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEVERITY CHART + SENSORS -->
+    <div class="bottom-grid">
+
+        <!-- SEVERITY DISTRIBUTION -->
+        <div class="panel">
+            <div class="panel-header"><span><i class="fas fa-chart-bar"></i> Severity Distribution</span></div>
+            <div class="sev-bars" id="sevBars">
+                <div class="empty-state">Loading...</div>
+            </div>
+        </div>
+
+        <!-- SENSOR STATUS -->
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-microchip"></i> Live Sensor Status</span>
+                <button class="refresh-btn" onclick="loadSensors()"><i class="fas fa-sync-alt"></i></button>
+            </div>
+            <div class="sensor-grid" id="sensorGrid">
+                <div class="empty-state" style="grid-column:1/-1;">Loading sensors...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- NAV -->
+    <div class="nav-links">
+        <a href="/"><i class="fas fa-home"></i> Home</a>
+        <a href="/detect"><i class="fas fa-camera"></i> Detect</a>
+        <a href="/emergency"><i class="fas fa-life-ring"></i> SOS</a>
+        <a href="/sensors"><i class="fas fa-microchip"></i> Sensors</a>
+        <a href="/storm"><i class="fas fa-wind"></i> Storm</a>
+    </div>
+
+</div>
+
+<script>
+    // ====================================================
+    // AUTH — logout (added)
+    // ====================================================
+    async function logout() {
+        await fetch('/api/logout', { method: 'POST', headers: { 'X-CSRF-Token': "{{ csrf_token }}" } });
+        window.location.href = '/login';
+    }
+
+    // ====================================================
+    // MAP INIT
+    // ====================================================
+    const map = L.map('disasterMap', { zoomControl: true }).setView([30.3753, 69.3451], 5);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+    }).addTo(map);
+
+    // Custom markers
+    function makeIcon(color, emoji) {
+        return L.divIcon({
+            className: '',
+            html: `<div style="
+                background:${color};
+                width:36px; height:36px;
+                border-radius:50% 50% 50% 0;
+                transform: rotate(-45deg);
+                border: 3px solid white;
+                box-shadow: 0 0 12px ${color};
+                display:flex; align-items:center; justify-content:center;
+            "><span style="transform:rotate(45deg); font-size:14px;">${emoji}</span></div>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 36],
+            popupAnchor: [0, -36]
+        });
+    }
+
+    const ICONS = {
+        'National Disaster': makeIcon('#e94560', '🔥'),
+        'Emergency':         makeIcon('#f97316', '⚠️'),
+        'Risk':              makeIcon('#eab308', '📢'),
+        'Warning':           makeIcon('#22c55e', '✅'),
+        'default':           makeIcon('#60a5fa', '📍')
+    };
+
+    const DISASTER_EMOJI = {
+        fire: '🔥', flood: '🌊', earthquake: '🏚️',
+        cyclone: '🌀', storm: '🌀', normal: '✅'
+    };
+
+    let markers = [];
+
+    function clearMarkers() {
+        markers.forEach(m => map.removeLayer(m));
+        markers = [];
+    }
+
+    function addMarker(alert) {
+        const lat = alert.lat || 33.6844;
+        const lng = alert.lng || 73.0479;
+        const sev = alert.severity || 'Warning';
+        const icon = ICONS[sev] || ICONS['default'];
+        const emoji = DISASTER_EMOJI[alert.disaster] || '🚨';
+
+        const marker = L.marker([lat, lng], { icon }).addTo(map);
+
+        const authList = (alert.authorities_alerted || []).slice(0, 4).join(', ') || 'N/A';
+        marker.bindPopup(`
+            <div style="font-family:Inter,sans-serif; min-width:200px;">
+                <div style="font-size:1.2rem; font-weight:700; margin-bottom:4px;">
+                    ${emoji} ${(alert.disaster || 'Unknown').toUpperCase()}
+                </div>
+                <div style="color:#e94560; font-weight:700; margin-bottom:6px;">
+                    ${sev}
+                </div>
+                <div style="font-size:0.8rem; color:#555; margin-bottom:4px;">
+                    📍 ${alert.affected_area || 'Pakistan'}
+                </div>
+                <div style="font-size:0.8rem; color:#555; margin-bottom:4px;">
+                    📏 Radius: ${alert.affected_radius || 'N/A'}
+                </div>
+                <div style="font-size:0.8rem; color:#555; margin-bottom:4px;">
+                    👥 Displaced: ${alert.estimated_displaced || 'N/A'}
+                </div>
+                <div style="font-size:0.8rem; color:#555; margin-bottom:4px;">
+                    🏛️ ${authList}
+                </div>
+                <div style="font-size:0.75rem; color:#999; margin-top:6px;">
+                    🕐 ${alert.timestamp || ''}
+                </div>
+            </div>
+        `, { maxWidth: 260 });
+
+        markers.push(marker);
+        return marker;
+    }
+
+    // ====================================================
+    // LOAD DASHBOARD DATA
+    // ====================================================
+    async function loadDashboard() {
+        try {
+            const resp = await fetch('/dashboard-data');
+            const alerts = await resp.json();
+
+            clearMarkers();
+            renderAlertList(alerts);
+            renderStats(alerts);
+            renderSevBars(alerts);
+
+            if (alerts.length > 0) {
+                const bounds = [];
+                alerts.forEach(a => {
+                    const lat = a.lat || 33.6844 + (Math.random() - 0.5) * 2;
+                    const lng = a.lng || 73.0479 + (Math.random() - 0.5) * 2;
+                    a.lat = lat; a.lng = lng;
+                    addMarker(a);
+                    bounds.push([lat, lng]);
+                });
+                if (bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40] });
+            } else {
+                map.setView([30.3753, 69.3451], 5);
+                addDemoMarkers();
+            }
+
+        } catch (e) {
+            console.error('Dashboard load error:', e);
+            document.getElementById('alertList').innerHTML =
+                '<div class="empty-state">⚠️ Could not load alerts.<br>Make sure Flask server is running.</div>';
+            addDemoMarkers();
+        }
+    }
+
+    // Demo markers
+    function addDemoMarkers() {
+        const demos = [
+            { disaster: 'flood',      severity: 'National Disaster', lat: 31.5204, lng: 74.3587, affected_area: 'Lahore',     timestamp: 'Demo', affected_radius: '20km', estimated_displaced: '5,000+' },
+            { disaster: 'earthquake', severity: 'Emergency',         lat: 33.7294, lng: 73.0931, affected_area: 'Islamabad',  timestamp: 'Demo', affected_radius: '10km', estimated_displaced: '2,000+' },
+            { disaster: 'fire',       severity: 'Risk',              lat: 24.8607, lng: 67.0011, affected_area: 'Karachi',    timestamp: 'Demo', affected_radius: '5km',  estimated_displaced: '500+'   },
+            { disaster: 'cyclone',    severity: 'Emergency',         lat: 25.3960, lng: 68.3578, affected_area: 'Hyderabad',  timestamp: 'Demo', affected_radius: '50km', estimated_displaced: '10,000+' },
+        ];
+        demos.forEach(d => addMarker(d));
+        map.setView([30.3753, 69.3451], 5);
+    }
+
+    // ====================================================
+    // RENDER FUNCTIONS
+    // ====================================================
+    function renderAlertList(alerts) {
+        const list = document.getElementById('alertList');
+        document.getElementById('alertCount').textContent = alerts.length + ' alerts';
+
+        if (alerts.length === 0) {
+            list.innerHTML = '<div class="empty-state">✅ No disasters recorded yet.</div>';
+            return;
+        }
+
+        const EMOJI = { fire:'🔥', flood:'🌊', earthquake:'🏚️', cyclone:'🌀', storm:'🌀' };
+        const SEV_CLASS = {
+            'National Disaster': 'critical',
+            'Emergency': 'high',
+            'Risk': 'medium',
+            'Warning': 'low'
+        };
+
+        list.innerHTML = alerts.map(a => {
+            const sevClass = SEV_CLASS[a.severity] || 'low';
+            const emoji    = EMOJI[a.disaster] || '🚨';
+            return `
+                <div class="alert-item" onclick="focusAlert(${a.lat || 33.6844}, ${a.lng || 73.0479})">
+                    <div class="ai-top">
+                        <span class="ai-name">
+                            <span class="sev-dot ${sevClass}"></span>
+                            ${emoji} ${(a.disaster || 'Unknown').toUpperCase()}
+                        </span>
+                        <span class="sev-badge ${sevClass}">${a.severity || 'Unknown'}</span>
+                    </div>
+                    <div class="ai-meta">🕐 ${a.timestamp || 'Unknown time'}</div>
+                    <div class="ai-location">📍 ${a.affected_area || 'Pakistan'} &nbsp;|&nbsp; Radius: ${a.affected_radius || 'N/A'} &nbsp;|&nbsp; Displaced: ${a.estimated_displaced || 'N/A'}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function focusAlert(lat, lng) {
+        map.setView([lat, lng], 10, { animate: true });
+    }
+
+    function renderStats(alerts) {
+        const total    = alerts.length;
+        const critical = alerts.filter(a => a.severity === 'National Disaster').length;
+        const high     = alerts.filter(a => a.severity === 'Emergency').length;
+        const normal   = alerts.filter(a => ['Warning','Risk'].includes(a.severity)).length;
+
+        document.getElementById('statTotal').textContent    = total;
+        document.getElementById('statCritical').textContent = critical;
+        document.getElementById('statHigh').textContent     = high;
+        document.getElementById('statNormal').textContent   = normal;
+    }
+
+    function renderSevBars(alerts) {
+        const total = alerts.length || 1;
+        const counts = {
+            'National Disaster': 0,
+            'Emergency':         0,
+            'Risk':              0,
+            'Warning':           0
+        };
+        alerts.forEach(a => {
+            if (counts[a.severity] !== undefined) counts[a.severity]++;
+        });
+
+        const bars = [
+            { label: '🔴 National Disaster', key: 'National Disaster', color: '#e94560' },
+            { label: '🟠 Emergency',         key: 'Emergency',         color: '#f97316' },
+            { label: '🟡 Risk',              key: 'Risk',              color: '#eab308' },
+            { label: '🟢 Warning',           key: 'Warning',           color: '#22c55e' },
+        ];
+
+        document.getElementById('sevBars').innerHTML = bars.map(b => {
+            const count = counts[b.key];
+            const pct   = Math.round((count / total) * 100);
+            return `
+                <div class="sev-row">
+                    <div class="sev-row-top">
+                        <span>${b.label}</span>
+                        <span style="color:${b.color}; font-weight:700;">${count} (${pct}%)</span>
+                    </div>
+                    <div class="sev-bar-bg">
+                        <div class="sev-bar-fill" style="width:${pct}%; background:${b.color};"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // ====================================================
+    // SENSOR STATUS
+    // ====================================================
+    async function loadSensors() {
+        try {
+            const resp = await fetch('/sensor-status');
+            const data = await resp.json();
+            const r    = data.readings || {};
+
+            function sensorStatus(val, thresholds) {
+                if (val >= thresholds[1]) return 'danger';
+                if (val >= thresholds[0]) return 'warning';
+                return 'ok';
+            }
+
+            document.getElementById('sensorGrid').innerHTML = `
+                <div class="sensor-item">
+                    <div class="si-label">💧 Water Level</div>
+                    <div class="si-value" style="color:${r.water_level > 7 ? '#e94560' : r.water_level > 5 ? '#eab308' : '#22c55e'}">${r.water_level ?? '—'}m</div>
+                    <span class="si-status ${sensorStatus(r.water_level, [5,7])}">${r.water_level > 7 ? '⚠ Flood Risk' : r.water_level > 5 ? 'Elevated' : 'Normal'}</span>
+                </div>
+                <div class="sensor-item">
+                    <div class="si-label">🌍 Seismic</div>
+                    <div class="si-value" style="color:${r.seismic_activity > 5 ? '#e94560' : r.seismic_activity > 3 ? '#eab308' : '#22c55e'}">${r.seismic_activity ?? '—'}</div>
+                    <span class="si-status ${sensorStatus(r.seismic_activity, [3,5])}">${r.seismic_activity > 5 ? '⚠ Danger' : r.seismic_activity > 3 ? 'Active' : 'Normal'}</span>
+                </div>
+                <div class="sensor-item">
+                    <div class="si-label">🌡️ Temperature</div>
+                    <div class="si-value" style="color:${r.temperature > 40 ? '#e94560' : r.temperature > 35 ? '#eab308' : '#22c55e'}">${r.temperature ?? '—'}°C</div>
+                    <span class="si-status ${sensorStatus(r.temperature, [35,40])}">${r.temperature > 40 ? '⚠ High' : r.temperature > 35 ? 'Warm' : 'Normal'}</span>
+                </div>
+                <div class="sensor-item">
+                    <div class="si-label">💨 Humidity</div>
+                    <div class="si-value" style="color:${r.humidity < 15 ? '#e94560' : r.humidity < 30 ? '#eab308' : '#22c55e'}">${r.humidity ?? '—'}%</div>
+                    <span class="si-status ${r.humidity < 15 ? 'danger' : r.humidity < 30 ? 'warning' : 'ok'}">${r.humidity < 15 ? '⚠ Dry' : r.humidity < 30 ? 'Low' : 'Normal'}</span>
+                </div>
+            `;
+        } catch (e) {
+            document.getElementById('sensorGrid').innerHTML =
+                '<div class="empty-state" style="grid-column:1/-1;">⚠️ Sensor data unavailable</div>';
+        }
+    }
+
+    // ====================================================
+    // INIT
+    // ====================================================
+    loadDashboard();
+    loadSensors();
+
+    setInterval(loadDashboard, 30000);
+    setInterval(loadSensors, 15000);
+</script>
+</body>
+</html>

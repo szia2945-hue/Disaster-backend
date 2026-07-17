@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#07070f">
+    <title>Disaster Detection | AI</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+
+    <!-- Google Fonts - Premium -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* =============================================
+           🎯 THEME VARIABLES — PERFECT CONTRAST
+        ============================================= */
+        :root {
+            /* Common */
+            --red:    #e11d48;
+            --red-glow: rgba(225, 29, 72, 0.3);
+            --red-light: #fb7185;
+            --green:  #22c55e;
+            --blue:   #3b82f6;
+            --orange: #f97316;
+            --gold:   #fbbf24;
+
+            /* DARK MODE (default) */
+            --bg-body:     #07070f;
+            --bg-surface:  rgba(15, 15, 30, 0.85);
+            --bg-elevated: rgba(25, 25, 50, 0.6);
+            --bg-card:     rgba(18, 18, 35, 0.92);
+            --text-main:   #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted:  #94a3b8;
+            --border:      rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --shadow:      0 8px 32px rgba(0, 0, 0, 0.6);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.8);
+            --blur: blur(24px);
+        }
+
+        [data-theme="light"] {
+            --bg-body:     #f0f4f8;
+            --bg-surface:  rgba(255, 255, 255, 0.85);
+            --bg-elevated: rgba(255, 255, 255, 0.5);
+            --bg-card:     rgba(255, 255, 255, 0.92);
+            --text-main:   #0a0a1a;
+            --text-secondary: #1e293b;
+            --text-muted:  #475569;
+            --border:      rgba(0, 0, 0, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --shadow:      0 8px 32px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.12);
+            --blur: blur(20px);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.5s, color 0.4s;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* =============================================
+           🖼️ BACKGROUND
+        ============================================= */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            animation: orbFloat 18s ease-in-out infinite alternate;
+        }
+        .bg-orb.o1 {
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, #e11d48, transparent);
+            top: -200px; left: -200px;
+            animation-duration: 22s;
+            opacity: 0.3;
+        }
+        .bg-orb.o2 {
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, #f97316, transparent);
+            bottom: -150px; right: -150px;
+            animation-duration: 26s;
+            animation-delay: 3s;
+            opacity: 0.25;
+        }
+        .bg-orb.o3 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, #3b82f6, transparent);
+            top: 40%; left: 50%;
+            transform: translateX(-50%);
+            animation-duration: 20s;
+            animation-delay: 6s;
+            opacity: 0.15;
+        }
+
+        [data-theme="light"] .bg-orb.o1 { opacity: 0.08; }
+        [data-theme="light"] .bg-orb.o2 { opacity: 0.06; }
+        [data-theme="light"] .bg-orb.o3 { opacity: 0.04; }
+
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(60px, -40px) scale(1.15); }
+        }
+
+        .radar-sweep {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 600px; height: 600px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid rgba(225, 29, 72, 0.06);
+            opacity: 0.3;
+        }
+        .radar-sweep::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 50%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #e11d48, transparent);
+            transform-origin: left center;
+            animation: radarSpin 6s linear infinite;
+        }
+        @keyframes radarSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .radar-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid rgba(225, 29, 72, 0.04);
+        }
+        .radar-ring:nth-child(1) { width: 150px; height: 150px; }
+        .radar-ring:nth-child(2) { width: 300px; height: 300px; }
+        .radar-ring:nth-child(3) { width: 450px; height: 450px; }
+
+        [data-theme="light"] .radar-sweep { opacity: 0.12; }
+        [data-theme="light"] .radar-ring { border-color: rgba(225, 29, 72, 0.06); }
+
+        /* =============================================
+           APP CONTAINER
+        ============================================= */
+        .app {
+            position: relative;
+            z-index: 10;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 24px 40px;
+        }
+
+        /* =============================================
+           🧭 NAVBAR
+        ============================================= */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            position: relative;
+            z-index: 100;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 10px 20px;
+            margin-top: 12px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+        .logo-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 800;
+            font-size: 1.3rem;
+            letter-spacing: 0.3px;
+            color: var(--text-main);
+        }
+        .logo-tagline {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            font-size: 0.62rem;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .logo-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--red), #9f1239);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.95rem;
+            box-shadow: 0 0 20px var(--red-glow);
+        }
+        .logo span { color: var(--text-main); }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 60px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        .nav-links a:hover,
+        .nav-links a.active {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border-color: var(--glass-border);
+        }
+        .nav-links a.active {
+            color: var(--red);
+            border-color: var(--red-glow);
+            background: rgba(225, 29, 72, 0.08);
+        }
+        .nav-links a i { margin-right: 6px; font-size: 0.75rem; }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .theme-toggle {
+            background: var(--bg-elevated);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            padding: 5px 12px 5px 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-main);
+            transition: 0.3s;
+        }
+        .theme-toggle:hover { box-shadow: var(--shadow-hover); }
+        .toggle-track {
+            width: 32px; height: 18px;
+            background: var(--border);
+            border-radius: 40px;
+            position: relative;
+            transition: 0.3s;
+        }
+        .toggle-track::after {
+            content: '';
+            width: 12px; height: 12px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px; left: 3px;
+            transition: 0.3s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        [data-theme="dark"] .toggle-track { background: var(--blue); }
+        [data-theme="dark"] .toggle-track::after { transform: translateX(14px); }
+
+        .lang-sel {
+            background: var(--bg-elevated);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            padding: 5px 14px;
+            color: var(--text-main);
+            font-size: 0.72rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* =============================================
+           PAGE HEADER
+        ============================================= */
+        .page-header {
+            margin: 16px 0 20px;
+            text-align: center;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            padding: 24px 20px 18px;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+        }
+        .page-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: var(--text-main);
+        }
+        .page-header h1 i { color: var(--red); margin-right: 10px; }
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        /* =============================================
+           UPLOAD SECTION
+        ============================================= */
+        .upload-section {
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 28px 30px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+        }
+        .upload-section:hover {
+            border-color: rgba(225, 29, 72, 0.2);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 16px;
+        }
+        .upload-area:hover {
+            border-color: var(--red);
+            background: rgba(225, 29, 72, 0.04);
+        }
+        .upload-area i {
+            font-size: 2.4rem;
+            color: var(--red);
+            display: block;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+        .upload-area p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .upload-area .hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+        #fileInput { display: none; }
+        #preview {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 12px;
+            margin: 12px auto 0;
+            display: none;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-group .btn {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 24px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+            text-decoration: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--red), #9f1239);
+            color: white;
+            box-shadow: 0 4px 20px var(--red-glow);
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--red-glow);
+        }
+        .btn-secondary {
+            background: var(--bg-elevated);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+        .btn-secondary:hover {
+            border-color: var(--red);
+            background: rgba(225, 29, 72, 0.08);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, var(--green), #15803d);
+            color: white;
+            box-shadow: 0 4px 20px rgba(34, 197, 94, 0.3);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(34, 197, 94, 0.4);
+        }
+        .btn i { font-size: 0.9rem; }
+
+        /* =============================================
+           LOADING SECTION
+        ============================================= */
+        #loadingSection {
+            display: none;
+            text-align: center;
+            padding: 30px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+        .loading-spinner {
+            font-size: 2.6rem;
+            color: var(--red);
+            animation: spin 1s linear infinite;
+            margin-bottom: 12px;
+        }
+        @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        .loading-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+        .loading-step {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+        .loading-step.active {
+            color: var(--green);
+            font-weight: 600;
+        }
+
+        /* =============================================
+           RESULTS
+        ============================================= */
+        #allResults { display: none; }
+
+        .result-card {
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px 28px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+        }
+        .result-card.disaster {
+            border-left: 4px solid var(--red);
+            background: rgba(225, 29, 72, 0.06);
+        }
+        .result-card.safe {
+            border-left: 4px solid var(--green);
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .result-top {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .result-emoji { font-size: 3rem; }
+        .result-type {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .result-sev {
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 4px 16px;
+            border-radius: 60px;
+            display: inline-block;
+        }
+        .result-sev.critical { background: rgba(225, 29, 72, 0.2); color: var(--red-light); }
+        .result-sev.high     { background: rgba(249, 115, 22, 0.2); color: var(--orange); }
+        .result-sev.medium   { background: rgba(251, 191, 36, 0.2); color: var(--gold); }
+        .result-sev.low      { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+
+        .result-caption {
+            font-style: italic;
+            color: var(--text-secondary);
+            border-left: 3px solid var(--red);
+            padding-left: 14px;
+            margin: 12px 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .result-response {
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 10px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            background: var(--bg-elevated);
+        }
+        .result-response.disaster { color: var(--red-light); }
+        .result-response.safe     { color: var(--green); }
+
+        .conf-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 10px 0 4px;
+            font-weight: 600;
+        }
+        .conf-bar-bg {
+            background: var(--border);
+            border-radius: 60px;
+            height: 6px;
+            overflow: hidden;
+        }
+        .conf-bar-fill {
+            height: 100%;
+            border-radius: 60px;
+            transition: width 1.2s ease;
+        }
+
+        /* =============================================
+           GRID PANELS
+        ============================================= */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 700px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+        }
+        .panel:hover {
+            border-color: rgba(225, 29, 72, 0.15);
+            box-shadow: var(--shadow-hover);
+        }
+        .panel-header {
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-secondary);
+        }
+        .panel-header i { color: var(--red); margin-right: 6px; }
+        .panel-body { padding: 14px 18px; }
+
+        .impact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .impact-item {
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            padding: 10px 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .impact-item .ii-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .impact-item .ii-val {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-top: 2px;
+            color: var(--text-main);
+        }
+
+        .help-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .help-tag {
+            background: rgba(225, 29, 72, 0.08);
+            border: 1px solid rgba(225, 29, 72, 0.15);
+            color: var(--red-light);
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .auth-list { display: flex; flex-direction: column; gap: 6px; }
+        .auth-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background: var(--bg-elevated);
+            border-radius: 8px;
+            font-size: 0.78rem;
+        }
+        .auth-row .auth-name { font-weight: 700; color: var(--text-main); }
+        .auth-row .auth-num {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(225, 29, 72, 0.12);
+            color: var(--red-light);
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .sensor-mini {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .sm-item {
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .sm-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+        .sm-val { font-size: 1rem; font-weight: 700; margin: 2px 0; color: var(--text-main); }
+        .sm-status {
+            font-size: 0.6rem;
+            padding: 2px 10px;
+            border-radius: 60px;
+            display: inline-block;
+        }
+        .sm-status.ok      { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+        .sm-status.warning { background: rgba(251, 191, 36, 0.15); color: var(--gold); }
+        .sm-status.danger  { background: rgba(225, 29, 72, 0.15); color: var(--red-light); }
+
+        .ml-score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 8px 0 4px;
+            font-size: 0.78rem;
+        }
+        .ml-bar-bg {
+            background: var(--border);
+            border-radius: 60px;
+            height: 8px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .ml-bar-fill { height: 100%; border-radius: 60px; transition: width 1.2s ease; }
+        .ml-msg {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: var(--bg-elevated);
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        .storm-big { text-align: center; padding: 6px 0 4px; }
+        .storm-icon { font-size: 2.8rem; margin-bottom: 4px; }
+        .storm-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .storm-desc { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+        .storm-badge {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 0.78rem;
+            margin-top: 6px;
+        }
+        .storm-badge.High   { background: rgba(225, 29, 72, 0.15); color: var(--red-light); }
+        .storm-badge.Medium { background: rgba(251, 191, 36, 0.15); color: var(--gold); }
+        .storm-badge.Low    { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+
+        .aid-section { margin-bottom: 6px; }
+        .aid-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; color: var(--red-light); }
+        .aid-steps { list-style: none; }
+        .aid-steps li {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+        }
+        .aid-steps li:last-child { border-bottom: none; }
+        .aid-steps li::before { content: '→'; color: var(--red); font-weight: 700; flex-shrink: 0; }
+
+        #nearbyMapMini { height: 200px; width: 100%; border-radius: 10px; overflow: hidden; }
+
+        /* =============================================
+           CRITICAL OVERLAY
+        ============================================= */
+        #criticalOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(120, 0, 0, 0.92);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            animation: flashBg 0.8s ease-in-out infinite alternate;
+            overflow-y: auto;
+        }
+        #criticalOverlay.show { display: flex; }
+        @keyframes flashBg {
+            from { background: rgba(120, 0, 0, 0.88); }
+            to   { background: rgba(200, 20, 20, 0.95); }
+        }
+        .ov-icon { font-size: 4.5rem; margin-bottom: 8px; animation: ovPulse 0.8s infinite alternate; }
+        @keyframes ovPulse { from{transform:scale(1)} to{transform:scale(1.1)} }
+        .ov-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 30px rgba(255,255,255,0.3);
+            margin-bottom: 4px;
+            color: white;
+        }
+        .ov-type {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: rgba(255,255,255,0.12);
+            padding: 6px 24px;
+            border-radius: 60px;
+            margin-bottom: 6px;
+            display: inline-block;
+            color: white;
+        }
+        .ov-sev { font-size: 1rem; opacity: 0.9; margin-bottom: 8px; color: white; }
+        .ov-caption {
+            font-size: 0.85rem;
+            opacity: 0.85;
+            max-width: 500px;
+            margin: 0 auto 12px;
+            line-height: 1.6;
+            color: white;
+        }
+        .ov-grid {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .ov-stat {
+            background: rgba(0,0,0,0.25);
+            border-radius: 12px;
+            padding: 8px 16px;
+            min-width: 100px;
+            color: white;
+        }
+        .ov-stat .os-l { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
+        .ov-stat .os-v { font-size: 0.9rem; font-weight: 700; }
+        .ov-auths {
+            background: rgba(0,0,0,0.25);
+            border-radius: 12px;
+            padding: 10px 16px;
+            max-width: 450px;
+            width: 100%;
+            margin-bottom: 12px;
+            text-align: left;
+            color: white;
+        }
+        .ov-auth-title { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; }
+        .ov-auth-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 0.78rem;
+        }
+        .ov-auth-row:last-child { border-bottom: none; }
+        .ov-auth-num {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 10px;
+            border-radius: 6px;
+        }
+        .btn-dismiss {
+            background: white;
+            color: #b91c1c;
+            border: none;
+            padding: 10px 32px;
+            border-radius: 60px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-dismiss:hover { transform: scale(1.05); }
+        body.flash-red { animation: screenFlash 1.2s ease-out forwards; }
+        @keyframes screenFlash { 0%{background:#8b0000} 100%{background:var(--bg-body)} }
+
+        /* =============================================
+           TOAST
+        ============================================= */
+        .toast {
+            position: fixed;
+            bottom: 24px; right: 24px;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow-hover);
+            z-index: 9999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            max-width: 340px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+        /* =============================================
+           BOTTOM NAV
+        ============================================= */
+        .bottom-nav {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+            padding: 16px 20px;
+            background: var(--bg-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+        .bottom-nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: color 0.3s;
+            padding: 4px 12px;
+            border-radius: 60px;
+        }
+        .bottom-nav a:hover {
+            color: var(--red);
+            background: rgba(225, 29, 72, 0.06);
+        }
+        .bottom-nav a i { margin-right: 4px; }
+
+        /* =============================================
+           RESPONSIVE
+        ============================================= */
+        @media (max-width: 768px) {
+            .app { padding: 0 14px 32px; }
+            .navbar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px; margin-top: 8px; border-radius: 16px; }
+            .nav-links { justify-content: center; gap: 2px; }
+            .nav-links a { font-size: 0.7rem; padding: 5px 10px; }
+            .nav-actions { justify-content: center; flex-wrap: wrap; }
+            .upload-section { padding: 18px 16px; }
+            .btn-group .btn { min-width: 140px; font-size: 0.8rem; padding: 12px 16px; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .impact-grid { grid-template-columns: 1fr; }
+            .sensor-mini { grid-template-columns: 1fr; }
+            .page-header { padding: 16px 14px; }
+        }
+        @media (max-width: 480px) {
+            .page-header h1 { font-size: 1.6rem; }
+            .result-type { font-size: 1.2rem; }
+            .result-emoji { font-size: 2.4rem; }
+            .ov-title { font-size: 1.6rem; }
+            .bottom-nav a { font-size: 0.7rem; padding: 3px 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== BACKGROUND ===== -->
+<div class="bg-layer">
+    <div class="bg-orb o1"></div>
+    <div class="bg-orb o2"></div>
+    <div class="bg-orb o3"></div>
+    <div class="radar-sweep">
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+    </div>
+</div>
+
+<!-- ===== CRITICAL OVERLAY ===== -->
+<div id="criticalOverlay" role="alert">
+    <div class="ov-icon" id="ovIcon">🚨</div>
+    <div class="ov-title">⚠ DISASTER DETECTED ⚠</div>
+    <div class="ov-type" id="ovType">—</div>
+    <div class="ov-sev" id="ovSev">Severity: —</div>
+    <div class="ov-caption" id="ovCaption"></div>
+    <div class="ov-grid">
+        <div class="ov-stat"><div class="os-l">Affected Radius</div><div class="os-v" id="ovRadius">—</div></div>
+        <div class="ov-stat"><div class="os-l">Est. Displaced</div><div class="os-v" id="ovDisplaced">—</div></div>
+        <div class="ov-stat"><div class="os-l">Confidence</div><div class="os-v" id="ovConf">—</div></div>
+    </div>
+    <div class="ov-auths">
+        <div class="ov-auth-title">🏛️ Authorities Alerted</div>
+        <div id="ovAuthList"></div>
+    </div>
+    <button class="btn-dismiss" onclick="dismissAlert()"><i class="fas fa-times-circle"></i> DISMISS</button>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app">
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <div class="logo-icon">🛡️</div>
+            <div class="logo-text">
+                <span data-i18n="logo" class="logo-name">PakResQ</span>
+                <span class="logo-tagline">Pakistan Rescue &amp; Response</span>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="/" data-i18n="nav-home"><i class="fas fa-home"></i> Home</a>
+            <a href="/detect" class="active" data-i18n="nav-detect"><i class="fas fa-camera"></i> Detect</a>
+            <a href="/dashboard" data-i18n="nav-dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="/emergency" data-i18n="nav-sos"><i class="fas fa-life-ring"></i> SOS</a>
+            <a href="/sensors" data-i18n="nav-sensors"><i class="fas fa-microchip"></i> Sensors</a>
+            <a href="/fristaid" data-i18n="nav-firstaid"><i class="fas fa-first-aid"></i> First Aid</a>
+        </div>
+        <div class="nav-actions">
+            <div class="theme-toggle" id="themeToggle">
+                <span id="themeLabel">🌙 Dark</span>
+                <div class="toggle-track"></div>
+            </div>
+            <select class="lang-sel" id="langSelect" onchange="changeLanguage(this.value)">
+                <option value="en">🇬🇧 English</option>
+                <option value="ur">🇵🇰 اردو</option>
+                <option value="ps">🇵🇰 پښتو</option>
+                <option value="sd">🇵🇰 سنڌي</option>
+                <option value="pnb">🇵🇰 پنجابی</option>
+            </select>
+        </div>
+    </nav>
+
+    <!-- ===== PAGE HEADER ===== -->
+    <div class="page-header">
+        <h1><i class="fas fa-satellite-dish"></i> <span data-i18n="page-title">Disaster Detection Center</span></h1>
+        <p data-i18n="page-sub">Full system with AI, IoT Sensors, Storm Check, First Aid & Map</p>
+    </div>
+
+    <!-- ===== UPLOAD SECTION ===== -->
+    <div class="upload-section">
+        <div class="upload-area" id="uploadArea">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p><strong data-i18n="upload-click">Click to upload image</strong></p>
+            <p class="hint" data-i18n="upload-hint">JPG, PNG, WebP supported</p>
+            <img id="preview" alt="preview">
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+        <div class="btn-group">
+            <button class="btn btn-primary" id="analyzeBtn" disabled data-i18n="btn-analyze">
+                <i class="fas fa-microchip"></i> Analyze & Trigger All Systems
+            </button>
+            <button class="btn btn-success" onclick="simulateFullSystem()" data-i18n="btn-simulate">
+                <i class="fas fa-satellite-dish"></i> 🚀 Simulate Full Disaster Response
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== LOADING ===== -->
+    <div id="loadingSection">
+        <div class="loading-spinner"><i class="fas fa-circle-notch"></i></div>
+        <div class="loading-steps">
+            <div class="loading-step" id="ls1" data-i18n="ls1">⏳ Uploading image to AI...</div>
+            <div class="loading-step" id="ls2" data-i18n="ls2">⏳ Running disaster detection...</div>
+            <div class="loading-step" id="ls3" data-i18n="ls3">⏳ Checking sensor data...</div>
+            <div class="loading-step" id="ls4" data-i18n="ls4">⏳ Checking weather & storm...</div>
+            <div class="loading-step" id="ls5" data-i18n="ls5">⏳ Alerting authorities...</div>
+            <div class="loading-step" id="ls6" data-i18n="ls6">⏳ Loading nearby help...</div>
+        </div>
+    </div>
+
+    <!-- ===== RESULTS ===== -->
+    <div id="allResults">
+
+        <!-- AI Result Card -->
+        <div class="result-card" id="aiCard">
+            <div class="result-top">
+                <span class="result-emoji" id="aiEmoji">—</span>
+                <div>
+                    <div class="result-type" id="aiType">—</div>
+                    <span class="result-sev" id="aiSev">—</span>
+                </div>
+            </div>
+            <div class="result-caption" id="aiCaption"></div>
+            <div class="result-response" id="aiResponse"></div>
+            <div class="conf-row">
+                <span data-i18n="conf-label">AI Confidence</span>
+                <span id="confVal">—</span>
+            </div>
+            <div class="conf-bar-bg">
+                <div class="conf-bar-fill" id="confBar" style="width:0%;background:var(--green);"></div>
+            </div>
+        </div>
+
+        <!-- Grid: Impact + Authorities -->
+        <div class="grid-2" id="impactGrid" style="display:none;">
+            <div class="panel">
+                <div class="panel-header"><span><i class="fas fa-chart-area"></i> <span data-i18n="panel-impact">Impact Assessment</span></span></div>
+                <div class="panel-body">
+                    <div class="impact-grid">
+                        <div class="impact-item"><div class="ii-label" data-i18n="imp-radius">Affected Radius</div><div class="ii-val" id="impRadius">—</div></div>
+                        <div class="impact-item"><div class="ii-label" data-i18n="imp-displaced">Est. Displaced</div><div class="ii-val" id="impDisplaced">—</div></div>
+                        <div class="impact-item"><div class="ii-label" data-i18n="imp-sev">Severity Level</div><div class="ii-val" id="impSev">—</div></div>
+                        <div class="impact-item"><div class="ii-label" data-i18n="imp-alert">Alert Sent</div><div class="ii-val" id="impAlert">—</div></div>
+                    </div>
+                    <div style="margin-top:10px;">
+                        <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;" data-i18n="help-needed">🆘 Help Needed</div>
+                        <div class="help-tags" id="helpTags"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><span><i class="fas fa-building"></i> <span data-i18n="panel-authorities">Authorities Alerted</span></span></div>
+                <div class="panel-body">
+                    <div class="auth-list" id="authList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid: Sensors + Storm -->
+        <div class="grid-2">
+            <div class="panel">
+                <div class="panel-header">
+                    <span><i class="fas fa-microchip"></i> <span data-i18n="panel-sensors">IoT Sensor Status</span></span>
+                    <span id="sensorOverall" style="font-size:0.7rem;font-weight:700;color:var(--green);">Loading...</span>
+                </div>
+                <div class="panel-body">
+                    <div class="sensor-mini" id="sensorMini"></div>
+                    <div style="margin-top:10px;">
+                        <div class="ml-score-row">
+                            <span style="font-size:0.75rem;" data-i18n="ml-score">🤖 ML Anomaly Score</span>
+                            <span id="mlScoreVal" style="font-size:0.75rem;font-weight:700;">—</span>
+                        </div>
+                        <div class="ml-bar-bg"><div class="ml-bar-fill" id="mlBar" style="width:0%;background:var(--green);"></div></div>
+                        <div class="ml-msg" id="mlMsg" data-i18n="ml-loading">Loading ML analysis...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><span><i class="fas fa-wind"></i> <span data-i18n="panel-storm">Storm / Weather Check</span></span></div>
+                <div class="panel-body">
+                    <div class="storm-big">
+                        <div class="storm-icon" id="stormIcon">🌤️</div>
+                        <div class="storm-val" id="stormWind">— m/s</div>
+                        <div class="storm-desc" id="stormDesc" data-i18n="storm-loading">Loading weather data...</div>
+                        <div class="storm-badge" id="stormBadge">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid: First Aid + Map -->
+        <div class="grid-2">
+            <div class="panel">
+                <div class="panel-header"><span><i class="fas fa-first-aid"></i> <span data-i18n="panel-firstaid">First Aid Instructions</span></span></div>
+                <div class="panel-body" id="firstAidBody">
+                    <p style="color:var(--text-muted);font-size:0.8rem;" data-i18n="firstaid-placeholder">Detect a disaster to see specific first aid steps.</p>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">
+                    <span><i class="fas fa-map-marked-alt"></i> <span data-i18n="panel-nearby">Nearby Help</span></span>
+                    <a href="/nearby" style="font-size:0.7rem;color:var(--blue);font-weight:700;text-decoration:none;" data-i18n="map-full">Full Map →</a>
+                </div>
+                <div id="nearbyMapMini"></div>
+            </div>
+        </div>
+
+    </div><!-- end allResults -->
+
+    <!-- ===== BOTTOM NAV ===== -->
+    <div class="bottom-nav">
+        <a href="/" data-i18n="bottom-home"><i class="fas fa-home"></i> Home</a>
+        <a href="/dashboard" data-i18n="bottom-dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+        <a href="/emergency" data-i18n="bottom-sos"><i class="fas fa-life-ring"></i> SOS</a>
+        <a href="/nearby" data-i18n="bottom-nearby"><i class="fas fa-map-marked-alt"></i> Nearby</a>
+        <a href="/sensors" data-i18n="bottom-sensors"><i class="fas fa-microchip"></i> Sensors</a>
+        <a href="/storm" data-i18n="bottom-storm"><i class="fas fa-wind"></i> Storm</a>
+        <a href="/fristaid" data-i18n="bottom-firstaid"><i class="fas fa-first-aid"></i> First Aid</a>
+    </div>
+
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast">
+    <span class="toast-dot" id="toastDot"></span>
+    <span id="toastMsg">Welcome!</span>
+</div>
+
+<script>
+// ============================================
+// 🍞 TOAST
+// ============================================
+function showToast(msg, color) {
+    const t = document.getElementById('toast');
+    const td = document.getElementById('toastDot');
+    document.getElementById('toastMsg').textContent = msg;
+    td.style.background = color || '#e11d48';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ============================================
+// 🌓 THEME
+// ============================================
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    const label = document.getElementById('themeLabel');
+    label.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+}
+function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'light' ? 'dark' : 'light');
+}
+const savedTheme = localStorage.getItem('theme') || 'dark';
+applyTheme(savedTheme);
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+// ============================================
+// 🌐 MULTI-LANGUAGE — FULL TRANSLATIONS
+// ============================================
+const translations = {
+    en: {
+        logo: 'PakResQ',
+        'nav-home': 'Home',
+        'nav-detect': 'Detect',
+        'nav-dashboard': 'Dashboard',
+        'nav-sos': 'SOS',
+        'nav-sensors': 'Sensors',
+        'nav-firstaid': 'First Aid',
+        'page-title': 'Disaster Detection Center',
+        'page-sub': 'Full system with AI, IoT Sensors, Storm Check, First Aid & Map',
+        'upload-click': 'Click to upload image',
+        'upload-hint': 'JPG, PNG, WebP supported',
+        'btn-analyze': 'Analyze & Trigger All Systems',
+        'btn-simulate': '🚀 Simulate Full Disaster Response',
+        'ls1': '⏳ Uploading image to AI...',
+        'ls2': '⏳ Running disaster detection...',
+        'ls3': '⏳ Checking sensor data...',
+        'ls4': '⏳ Checking weather & storm...',
+        'ls5': '⏳ Alerting authorities...',
+        'ls6': '⏳ Loading nearby help...',
+        'conf-label': 'AI Confidence',
+        'panel-impact': 'Impact Assessment',
+        'imp-radius': 'Affected Radius',
+        'imp-displaced': 'Est. Displaced',
+        'imp-sev': 'Severity Level',
+        'imp-alert': 'Alert Sent',
+        'help-needed': '🆘 Help Needed',
+        'panel-authorities': 'Authorities Alerted',
+        'panel-sensors': 'IoT Sensor Status',
+        'ml-score': '🤖 ML Anomaly Score',
+        'ml-loading': 'Loading ML analysis...',
+        'panel-storm': 'Storm / Weather Check',
+        'storm-loading': 'Loading weather data...',
+        'panel-firstaid': 'First Aid Instructions',
+        'firstaid-placeholder': 'Detect a disaster to see specific first aid steps.',
+        'panel-nearby': 'Nearby Help',
+        'map-full': 'Full Map →',
+        'bottom-home': 'Home',
+        'bottom-dashboard': 'Dashboard',
+        'bottom-sos': 'SOS',
+        'bottom-nearby': 'Nearby',
+        'bottom-sensors': 'Sensors',
+        'bottom-storm': 'Storm',
+        'bottom-firstaid': 'First Aid'
+    },
+    ur: {
+        logo: 'PakResQ',
+        'nav-home': 'ہوم',
+        'nav-detect': 'ڈیٹیکٹ',
+        'nav-dashboard': 'ڈیش بورڈ',
+        'nav-sos': 'ایس او ایس',
+        'nav-sensors': 'سینسرز',
+        'nav-firstaid': 'ابتدائی طبی امداد',
+        'page-title': 'ڈیزاسٹر ڈیٹیکشن سینٹر',
+        'page-sub': 'اے آئی، آئی او ٹی سینسرز، طوفان چیک، ابتدائی طبی امداد اور نقشہ کے ساتھ مکمل نظام',
+        'upload-click': 'تصویر اپ لوڈ کرنے کے لیے کلک کریں',
+        'upload-hint': 'JPG, PNG, WebP معاون',
+        'btn-analyze': 'تجزیہ کریں اور تمام سسٹمز کو متحرک کریں',
+        'btn-simulate': '🚀 مکمل ڈیزاسٹر رسپانس کی نقل کریں',
+        'ls1': '⏳ اے آئی کو تصویر اپ لوڈ کی جا رہی ہے...',
+        'ls2': '⏳ ڈیزاسٹر ڈیٹیکشن چل رہا ہے...',
+        'ls3': '⏳ سینسر ڈیٹا چیک کیا جا رہا ہے...',
+        'ls4': '⏳ موسم اور طوفان چیک کیا جا رہا ہے...',
+        'ls5': '⏳ حکام کو الرٹ بھیجا جا رہا ہے...',
+        'ls6': '⏳ قریبی مدد لوڈ کی جا رہی ہے...',
+        'conf-label': 'اے آئی اعتماد',
+        'panel-impact': 'اثر کا جائزہ',
+        'imp-radius': 'متاثرہ رداس',
+        'imp-displaced': 'متاثرہ افراد',
+        'imp-sev': 'شدت کی سطح',
+        'imp-alert': 'الرٹ بھیجا گیا',
+        'help-needed': '🆘 مدد درکار ہے',
+        'panel-authorities': 'حکام کو الرٹ کیا گیا',
+        'panel-sensors': 'آئی او ٹی سینسر کی حیثیت',
+        'ml-score': '🤖 ایم ایل بے ضابطگی اسکور',
+        'ml-loading': 'ایم ایل تجزیہ لوڈ ہو رہا ہے...',
+        'panel-storm': 'طوفان / موسم کی جانچ',
+        'storm-loading': 'موسم کا ڈیٹا لوڈ ہو رہا ہے...',
+        'panel-firstaid': 'ابتدائی طبی امداد کی ہدایات',
+        'firstaid-placeholder': 'مخصوص ابتدائی طبی امداد کے اقدامات دیکھنے کے لیے ڈیزاسٹر کا پتہ لگائیں۔',
+        'panel-nearby': 'قریبی مدد',
+        'map-full': 'مکمل نقشہ →',
+        'bottom-home': 'ہوم',
+        'bottom-dashboard': 'ڈیش بورڈ',
+        'bottom-sos': 'ایس او ایس',
+        'bottom-nearby': 'قریبی',
+        'bottom-sensors': 'سینسرز',
+        'bottom-storm': 'طوفان',
+        'bottom-firstaid': 'ابتدائی طبی امداد'
+    },
+    ps: {
+        logo: 'PakResQ',
+        'nav-home': 'کور',
+        'nav-detect': 'پیژندنه',
+        'nav-dashboard': 'ډشبورډ',
+        'nav-sos': 'SOS',
+        'nav-sensors': 'سینسرونه',
+        'nav-firstaid': 'لومړنۍ مرسته',
+        'page-title': 'د آفت کشف مرکز',
+        'page-sub': 'د AI، IoT سینسرونو، طوفان چیک، لومړنۍ مرستې او نقشې سره بشپړ سیسټم',
+        'upload-click': 'د انځور اپلوډ لپاره کلیک وکړئ',
+        'upload-hint': 'JPG, PNG, WebP ملاتړ کیږي',
+        'btn-analyze': 'تحلیل کړئ او ټول سیسټمونه فعال کړئ',
+        'btn-simulate': '🚀 د آفت بشپړ غبرګون سمول کړئ',
+        'ls1': '⏳ AI ته انځور اپلوډ کیږي...',
+        'ls2': '⏳ د آفت کشف روان دی...',
+        'ls3': '⏳ د سینسر ډاټا چیک کیږي...',
+        'ls4': '⏳ هوا او طوفان چیک کیږي...',
+        'ls5': '⏳ چارواکو ته خبرتیا لیږل کیږي...',
+        'ls6': '⏳ نږدې مرسته لوډ کیږي...',
+        'conf-label': 'AI باور',
+        'panel-impact': 'د اغیز ارزونه',
+        'imp-radius': 'متاثره شعاع',
+        'imp-displaced': 'بې ځایه شوي',
+        'imp-sev': 'د شدت کچه',
+        'imp-alert': 'خبرتیا لیږل شوې',
+        'help-needed': '🆘 مرسته اړینه ده',
+        'panel-authorities': 'چارواکو ته خبرتیا',
+        'panel-sensors': 'د IoT سینسر حالت',
+        'ml-score': '🤖 د ML بې نظمۍ نمره',
+        'ml-loading': 'د ML تحلیل لوډ کیږي...',
+        'panel-storm': 'طوفان / هوا چیک',
+        'storm-loading': 'د هوا ډاټا لوډ کیږي...',
+        'panel-firstaid': 'د لومړنۍ مرستې لارښوونې',
+        'firstaid-placeholder': 'ځانګړي لومړنۍ مرستې ګامونه وګورئ د آفت کشف کولو سره.',
+        'panel-nearby': 'نږدې مرسته',
+        'map-full': 'بشپړ نقشه →',
+        'bottom-home': 'کور',
+        'bottom-dashboard': 'ډشبورډ',
+        'bottom-sos': 'SOS',
+        'bottom-nearby': 'نږدې',
+        'bottom-sensors': 'سینسرونه',
+        'bottom-storm': 'طوفان',
+        'bottom-firstaid': 'لومړنۍ مرسته'
+    },
+    sd: {
+        logo: 'PakResQ',
+        'nav-home': 'گهر',
+        'nav-detect': 'ڳولي',
+        'nav-dashboard': 'ڊيش بورڊ',
+        'nav-sos': 'SOS',
+        'nav-sensors': 'سينسرز',
+        'nav-firstaid': 'ابتدائي طبي امداد',
+        'page-title': 'آفت ڳولڻ جو مرڪز',
+        'page-sub': 'AI، IoT سينسرز، طوفان چيڪ، ابتدائي طبي امداد ۽ نقشي سان مڪمل نظام',
+        'upload-click': 'تصوير اپ لوڊ ڪرڻ لاءِ ڪلڪ ڪريو',
+        'upload-hint': 'JPG, PNG, WebP سپورٽ ٿيل',
+        'btn-analyze': 'تجزيو ڪريو ۽ سڀ سسٽم کي چالو ڪريو',
+        'btn-simulate': '🚀 مڪمل آفت جي جوابي ڪارروائي کي نقل ڪريو',
+        'ls1': '⏳ AI ڏانهن تصوير اپ لوڊ ٿي رهي آهي...',
+        'ls2': '⏳ آفت ڳولڻ هل رهيو آهي...',
+        'ls3': '⏳ سينسر ڊيٽا چيڪ ٿي رهي آهي...',
+        'ls4': '⏳ موسم ۽ طوفان چيڪ ٿي رهيو آهي...',
+        'ls5': '⏳ اختيارين کي الرٽ موڪليو پيو وڃي...',
+        'ls6': '⏳ ويجهي مدد لوڊ ٿي رهي آهي...',
+        'conf-label': 'AI اعتماد',
+        'panel-impact': 'اثر جو جائزو',
+        'imp-radius': 'متاثر شعاع',
+        'imp-displaced': 'بي گهر ٿيل',
+        'imp-sev': 'شدت جي سطح',
+        'imp-alert': 'الرٽ موڪليو ويو',
+        'help-needed': '🆘 مدد گهربل',
+        'panel-authorities': 'اختيارين کي الرٽ',
+        'panel-sensors': 'IoT سينسر جي حالت',
+        'ml-score': '🤖 ML بي ترتيبي اسڪور',
+        'ml-loading': 'ML تجزيو لوڊ ٿي رهيو آهي...',
+        'panel-storm': 'طوفان / موسم چيڪ',
+        'storm-loading': 'موسم جو ڊيٽا لوڊ ٿي رهيو آهي...',
+        'panel-firstaid': 'ابتدائي طبي امداد جي هدايتون',
+        'firstaid-placeholder': 'مخصوص ابتدائي طبي امداد جا قدم ڏسڻ لاءِ آفت ڳوليو.',
+        'panel-nearby': 'ويجهي مدد',
+        'map-full': 'مڪمل نقشو →',
+        'bottom-home': 'گهر',
+        'bottom-dashboard': 'ڊيش بورڊ',
+        'bottom-sos': 'SOS',
+        'bottom-nearby': 'ويجهو',
+        'bottom-sensors': 'سينسرز',
+        'bottom-storm': 'طوفان',
+        'bottom-firstaid': 'ابتدائي طبي امداد'
+    },
+    pnb: {
+        logo: 'PakResQ',
+        'nav-home': 'گھر',
+        'nav-detect': 'ڈیٹیکٹ',
+        'nav-dashboard': 'ڈیش بورڈ',
+        'nav-sos': 'ایس او ایس',
+        'nav-sensors': 'سینسرز',
+        'nav-firstaid': 'پہلی امداد',
+        'page-title': 'ڈیزاسٹر ڈیٹیکشن سینٹر',
+        'page-sub': 'اے آئی، آئی او ٹی سینسرز، طوفان چیک، پہلی امداد تے نقشے نال مکمل نظام',
+        'upload-click': 'تصویر اپ لوڈ کرن لئی کلک کرو',
+        'upload-hint': 'JPG, PNG, WebP سپورٹڈ',
+        'btn-analyze': 'تجزیہ کرو تے سارے سسٹم نوں چالو کرو',
+        'btn-simulate': '🚀 مکمل ڈیزاسٹر رسپانس دی نقل کرو',
+        'ls1': '⏳ اے آئی نوں تصویر اپ لوڈ ہو رہی اے...',
+        'ls2': '⏳ ڈیزاسٹر ڈیٹیکشن چل ریا اے...',
+        'ls3': '⏳ سینسر ڈیٹا چیک ہو ریا اے...',
+        'ls4': '⏳ موسم تے طوفان چیک ہو ریا اے...',
+        'ls5': '⏳ حکام نوں الرٹ بھیجیا پیا اے...',
+        'ls6': '⏳ نیڑے دی مدد لوڈ ہو رئی اے...',
+        'conf-label': 'اے آئی اعتماد',
+        'panel-impact': 'اثر دا جائزہ',
+        'imp-radius': 'متاثرہ رداس',
+        'imp-displaced': 'بے گھر',
+        'imp-sev': 'شدت دی سطح',
+        'imp-alert': 'الرٹ بھیجیا',
+        'help-needed': '🆘 مدد چاہیدی اے',
+        'panel-authorities': 'حکام نوں الرٹ',
+        'panel-sensors': 'IoT سینسر دی حالت',
+        'ml-score': '🤖 ML بے ضابطگی سکور',
+        'ml-loading': 'ML تجزیہ لوڈ ہو ریا اے...',
+        'panel-storm': 'طوفان / موسم چیک',
+        'storm-loading': 'موسم دا ڈیٹا لوڈ ہو ریا اے...',
+        'panel-firstaid': 'پہلی امداد دی ہدایات',
+        'firstaid-placeholder': 'مخصوص پہلی امداد دے قدم ویکھن لئی ڈیزاسٹر دا پتہ لاؤ۔',
+        'panel-nearby': 'نیڑے دی مدد',
+        'map-full': 'مکمل نقشہ →',
+        'bottom-home': 'گھر',
+        'bottom-dashboard': 'ڈیش بورڈ',
+        'bottom-sos': 'ایس او ایس',
+        'bottom-nearby': 'نیڑے',
+        'bottom-sensors': 'سینسرز',
+        'bottom-storm': 'طوفان',
+        'bottom-firstaid': 'پہلی امداد'
+    }
+};
+
+function changeLanguage(lang) {
+    const elements = document.querySelectorAll('[data-i18n]');
+    elements.forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[lang] && translations[lang][key]) {
+            el.textContent = translations[lang][key];
+        }
+    });
+    localStorage.setItem('lang', lang);
+    document.documentElement.lang = lang;
+    document.getElementById('langSelect').value = lang;
+    showToast(`🌐 Language: ${lang.toUpperCase()}`, '#3b82f6');
+}
+
+const savedLang = localStorage.getItem('lang') || 'en';
+if (document.getElementById('langSelect')) {
+    document.getElementById('langSelect').value = savedLang;
+    changeLanguage(savedLang);
+}
+
+// ============================================
+// 🚨 CRITICAL OVERLAY
+// ============================================
+function triggerOverlay(decision, caption) {
+    const EMOJIS = { fire:'🔥', flood:'🌊', earthquake:'🏚️', cyclone:'🌀', wildfire:'🔥' };
+    document.getElementById('ovIcon').textContent = EMOJIS[decision.disaster_type] || '🚨';
+    document.getElementById('ovType').textContent = decision.disaster;
+    document.getElementById('ovSev').textContent = 'Severity: ' + (decision.severity_display || decision.severity);
+    document.getElementById('ovCaption').textContent = caption || '';
+    document.getElementById('ovRadius').textContent = decision.affected_radius || '—';
+    document.getElementById('ovDisplaced').textContent = decision.estimated_displaced || '—';
+    document.getElementById('ovConf').textContent = (decision.confidence || 0).toFixed(1) + '%';
+
+    const al = document.getElementById('ovAuthList');
+    al.innerHTML = (decision.authorities || []).slice(0,5).map(a =>
+        `<div class="ov-auth-row"><span>${a.name}</span><span class="ov-auth-num">${a.number}</span></div>`
+    ).join('');
+
+    document.getElementById('criticalOverlay').classList.add('show');
+    document.body.classList.remove('flash-red');
+    void document.body.offsetWidth;
+    document.body.classList.add('flash-red');
+
+    if (Notification.permission === 'granted') {
+        new Notification('🚨 ' + decision.disaster + ' DETECTED!', {
+            body: 'Severity: ' + decision.severity_display + '\nRadius: ' + decision.affected_radius,
+            icon: '/static/icon.png'
+        });
+    }
+}
+
+function dismissAlert() {
+    document.getElementById('criticalOverlay').classList.remove('show');
+    document.body.classList.remove('flash-red');
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') dismissAlert(); });
+
+// ============================================
+// ⏳ LOADING STEPS
+// ============================================
+function animateSteps() {
+    const steps = ['ls1','ls2','ls3','ls4','ls5','ls6'];
+    const labels = [
+        '✅ Image uploaded!',
+        '✅ AI analysis done!',
+        '✅ Sensors checked!',
+        '✅ Weather checked!',
+        '✅ Authorities alerted!',
+        '✅ Nearby help loaded!'
+    ];
+    steps.forEach((id, i) => {
+        setTimeout(() => {
+            document.getElementById(id).className = 'loading-step active';
+            document.getElementById(id).textContent = labels[i];
+        }, i * 500);
+    });
+}
+
+// ============================================
+// 🧠 RENDER AI RESULT
+// ============================================
+function renderAI(data) {
+    const d = data.decision;
+    const EMOJIS = { fire:'🔥', flood:'🌊', earthquake:'🏚️', cyclone:'🌀', wildfire:'🔥', normal:'✅' };
+    const emoji = EMOJIS[d.disaster_type] || (d.alert_needed ? '🚨' : '✅');
+
+    document.getElementById('aiEmoji').textContent = emoji;
+    document.getElementById('aiType').textContent = d.disaster || '—';
+    document.getElementById('aiSev').textContent = d.severity_display || d.severity;
+    document.getElementById('aiSev').className = 'result-sev ' + (d.severity || 'low').toLowerCase();
+    document.getElementById('aiCaption').textContent = data.caption || '';
+    document.getElementById('aiResponse').textContent = data.response_text || '';
+    document.getElementById('aiResponse').className = 'result-response ' + (d.alert_needed ? 'disaster' : 'safe');
+    document.getElementById('aiCard').className = 'result-card ' + (d.alert_needed ? 'disaster' : 'safe');
+
+    const conf = d.confidence || 0;
+    document.getElementById('confVal').textContent = conf.toFixed(1) + '%';
+    document.getElementById('confBar').style.width = conf + '%';
+    document.getElementById('confBar').style.background = d.alert_needed ? 'var(--red)' : 'var(--green)';
+
+    if (d.alert_needed) {
+        document.getElementById('impactGrid').style.display = 'grid';
+        document.getElementById('impRadius').textContent = d.affected_radius || '—';
+        document.getElementById('impDisplaced').textContent = d.estimated_displaced || '—';
+        document.getElementById('impSev').textContent = d.severity_display || '—';
+        document.getElementById('impAlert').textContent = d.alert_needed ? '✅ Yes' : '❌ No';
+
+        document.getElementById('helpTags').innerHTML =
+            (d.help_needed || []).map(h => `<span class="help-tag">${h}</span>`).join('');
+
+        document.getElementById('authList').innerHTML =
+            (d.authorities || []).map(a =>
+                `<div class="auth-row">
+                    <span class="auth-name">${a.name}</span>
+                    <a class="auth-num" href="tel:${a.number}">${a.number}</a>
+                </div>`
+            ).join('');
+
+        renderFirstAid(d.disaster_type);
+    }
+
+    localStorage.setItem('lastDetection', JSON.stringify({
+        disaster: d.disaster,
+        disaster_type: d.disaster_type,
+        severity: d.severity,
+        severity_display: d.severity_display,
+        confidence: d.confidence,
+        alert_needed: d.alert_needed,
+        detected_at: new Date().toLocaleString()
+    }));
+}
+
+// ============================================
+// 🩺 FIRST AID DATABASE
+// ============================================
+const FIRST_AID = {
+    fire: [
+        "Stay low — smoke rises, cleaner air is near the floor",
+        "Cover nose & mouth with a damp cloth",
+        "Do NOT use elevators — use stairs only",
+        "Stop, Drop & Roll if clothes catch fire",
+        "Evacuate immediately — do not collect belongings",
+        "Call Fire Brigade: 16 once safe"
+    ],
+    flood: [
+        "Move to higher ground immediately — do not wait",
+        "Do NOT walk or drive through flood water",
+        "Avoid contact — water may be contaminated",
+        "If trapped indoors, go to top floor & signal rescuers",
+        "Turn off electricity at main switch",
+        "Call Rescue 1122 for evacuation"
+    ],
+    earthquake: [
+        "DROP, COVER, HOLD ON — get under sturdy table",
+        "Stay away from windows and heavy furniture",
+        "If outdoors — move away from buildings",
+        "Do not use elevators after shaking stops",
+        "Check for gas leaks — do not use open flames",
+        "If trapped — conserve energy, tap on pipes to signal"
+    ],
+    cyclone: [
+        "Seek shelter in a sturdy building immediately",
+        "Move to a small interior room — bathroom or closet",
+        "Stay away from all windows and glass doors",
+        "Listen to official warnings on radio/phone",
+        "Do NOT go outside until authorities declare safe",
+        "Keep emergency kit ready: water, food, torch, radio"
+    ],
+    wildfire: [
+        "Evacuate immediately in direction away from fire",
+        "Cover mouth with wet cloth to avoid smoke",
+        "Wear protective clothing (long sleeves, pants)",
+        "Stay low to ground if caught in smoke",
+        "Call Forest Department or Fire Brigade",
+        "Do not try to outrun fire uphill"
+    ]
+};
+
+function renderFirstAid(type) {
+    const steps = FIRST_AID[type];
+    if (!steps) return;
+    const NAMES = { fire:'🔥 Fire', flood:'🌊 Flood', earthquake:'🏚️ Earthquake', cyclone:'🌀 Cyclone', wildfire:'🔥 Wildfire' };
+    document.getElementById('firstAidBody').innerHTML = `
+        <div class="aid-section">
+            <div class="aid-title">${NAMES[type] || type} — Emergency Steps</div>
+            <ul class="aid-steps">
+                ${steps.map(s => `<li>${s}</li>`).join('')}
+            </ul>
+        </div>
+    `;
+}
+
+// ============================================
+// 📡 SENSORS MOCK
+// ============================================
+function updateSensorsMock() {
+    const r = {
+        water_level: (Math.random() * 10).toFixed(1),
+        seismic_activity: (Math.random() * 8).toFixed(1),
+        temperature: (25 + Math.random() * 20).toFixed(1),
+        humidity: (20 + Math.random() * 60).toFixed(0)
+    };
+    const score = Math.floor(20 + Math.random() * 80);
+    const status = score > 70 ? '⚠️ Alert' : (score > 45 ? '⚡ Watch' : '✅ Normal');
+    const color = score > 70 ? 'var(--red)' : (score > 45 ? 'var(--gold)' : 'var(--green)');
+
+    document.getElementById('sensorMini').innerHTML = `
+        <div class="sm-item">
+            <div class="sm-label">💧 Water</div>
+            <div class="sm-val" style="color:${r.water_level>7?'var(--red)':r.water_level>5?'var(--gold)':'var(--green)'}">${r.water_level}m</div>
+            <span class="sm-status ${r.water_level>7?'danger':r.water_level>5?'warning':'ok'}">${r.water_level>7?'Flood Risk':r.water_level>5?'Elevated':'Normal'}</span>
+        </div>
+        <div class="sm-item">
+            <div class="sm-label">🌍 Seismic</div>
+            <div class="sm-val" style="color:${r.seismic_activity>5?'var(--red)':r.seismic_activity>3?'var(--gold)':'var(--green)'}">${r.seismic_activity}R</div>
+            <span class="sm-status ${r.seismic_activity>5?'danger':r.seismic_activity>3?'warning':'ok'}">${r.seismic_activity>5?'Danger':r.seismic_activity>3?'Active':'Normal'}</span>
+        </div>
+        <div class="sm-item">
+            <div class="sm-label">🌡️ Temp</div>
+            <div class="sm-val" style="color:${r.temperature>40?'var(--red)':r.temperature>35?'var(--gold)':'var(--green)'}">${r.temperature}°C</div>
+            <span class="sm-status ${r.temperature>40?'danger':r.temperature>35?'warning':'ok'}">${r.temperature>40?'High':r.temperature>35?'Warm':'Normal'}</span>
+        </div>
+        <div class="sm-item">
+            <div class="sm-label">💨 Humid</div>
+            <div class="sm-val" style="color:${r.humidity<15?'var(--red)':r.humidity<30?'var(--gold)':'var(--green)'}">${r.humidity}%</div>
+            <span class="sm-status ${r.humidity<15?'danger':r.humidity<30?'warning':'ok'}">${r.humidity<15?'Very Dry':r.humidity<30?'Low':'Normal'}</span>
+        </div>
+    `;
+
+    document.getElementById('sensorOverall').textContent = status;
+    document.getElementById('sensorOverall').style.color = color;
+    document.getElementById('mlScoreVal').textContent = score + '/100';
+    document.getElementById('mlBar').style.width = score + '%';
+    document.getElementById('mlBar').style.background = color;
+    document.getElementById('mlMsg').textContent = score > 70 ? '🚨 High anomaly detected!' : (score > 45 ? '⚡ Moderate anomaly' : '✅ All systems normal');
+}
+
+// ============================================
+// 🌤️ STORM MOCK
+// ============================================
+function updateStormMock() {
+    const storms = [
+        { risk:'High', wind:(30+Math.random()*25).toFixed(0), desc:'🌀 Cyclone conditions approaching', icon:'🌀' },
+        { risk:'Medium', wind:(15+Math.random()*15).toFixed(0), desc:'⛈️ Moderate winds, stay cautious', icon:'⛈️' },
+        { risk:'Low', wind:(2+Math.random()*10).toFixed(0), desc:'🌤️ Weather is clear', icon:'🌤️' }
+    ];
+    const s = storms[Math.floor(Math.random() * storms.length)];
+    document.getElementById('stormIcon').textContent = s.icon;
+    document.getElementById('stormWind').textContent = s.wind + ' m/s';
+    document.getElementById('stormDesc').textContent = s.desc;
+    document.getElementById('stormBadge').textContent = s.risk === 'High' ? '⚠️ Storm Risk' : s.risk === 'Medium' ? '⚡ Watch' : '✅ Clear';
+    document.getElementById('stormBadge').className = 'storm-badge ' + s.risk;
+}
+
+// ============================================
+// 🗺️ MAP
+// ============================================
+let miniMap = null;
+function initMiniMap(lat, lng) {
+    if (miniMap) { miniMap.remove(); miniMap = null; }
+    miniMap = L.map('nearbyMapMini', { zoomControl: false, attributionControl: false }).setView([lat, lng], 13);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19 }).addTo(miniMap);
+    L.circleMarker([lat, lng], { radius:8, fillColor:'#e11d48', color:'white', weight:2, fillOpacity:1 }).addTo(miniMap);
+    const places = [
+        { name:'Rescue 1122', lat:lat+0.01, lng:lng+0.01, color:'#fb923c' },
+        { name:'Hospital',    lat:lat-0.01, lng:lng+0.02, color:'#f87171' },
+        { name:'Police',      lat:lat+0.02, lng:lng-0.01, color:'#60a5fa' },
+    ];
+    places.forEach(p => {
+        L.circleMarker([p.lat, p.lng], { radius:6, fillColor:p.color, color:'white', weight:1.5, fillOpacity:1 })
+         .bindPopup(p.name).addTo(miniMap);
+    });
+}
+function loadNearbyMap() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            p => initMiniMap(p.coords.latitude, p.coords.longitude),
+            () => initMiniMap(33.6844, 73.0479)
+        );
+    } else {
+        initMiniMap(33.6844, 73.0479);
+    }
+}
+
+// ============================================
+// 🚀 SIMULATE FULL SYSTEM
+// ============================================
+function simulateFullSystem() {
+    document.getElementById('loadingSection').style.display = 'block';
+    document.getElementById('allResults').style.display = 'none';
+    animateSteps();
+
+    setTimeout(() => {
+        const disasterList = [
+            {
+                caption: "🚨 Satellite thermal anomaly + IoT vibration spike in Zone 4.",
+                response_text: "CRITICAL: Earthquake/Tsunami risk detected. Immediate evacuation required.",
+                decision: {
+                    disaster: "Earthquake",
+                    disaster_type: "earthquake",
+                    severity: "critical",
+                    severity_display: "Critical",
+                    confidence: 97.5,
+                    alert_needed: true,
+                    icon: "🌋",
+                    affected_radius: "12 km",
+                    estimated_displaced: "5,400",
+                    help_needed: ["Heavy machinery", "Medical teams", "Tents", "Water supply"],
+                    authorities: [
+                        {name: "NDMA", role: "Relief", number: "1122"},
+                        {name: "Army", role: "Rescue", number: "1099"},
+                        {name: "Meteorological Dept", role: "Advisory", number: "1800-233-1234"}
+                    ]
+                }
+            },
+            {
+                caption: "🌊 IoT water level sensors indicate rapid rise + Satellite flood mapping confirmed.",
+                response_text: "Severe flooding in low-lying areas. Evacuate immediately.",
+                decision: {
+                    disaster: "Flood",
+                    disaster_type: "flood",
+                    severity: "high",
+                    severity_display: "High",
+                    confidence: 92.8,
+                    alert_needed: true,
+                    icon: "🌊",
+                    affected_radius: "8 km",
+                    estimated_displaced: "3,200",
+                    help_needed: ["Boats", "Food supplies", "Life jackets", "Medicines"],
+                    authorities: [
+                        {name: "NDRF", role: "Rescue", number: "1070"},
+                        {name: "Local Police", role: "Law & Order", number: "100"},
+                        {name: "Fire Brigade", role: "Emergency", number: "101"}
+                    ]
+                }
+            },
+            {
+                caption: "🔥 Satellite detects 15 active fire hotspots. IoT confirms high temp.",
+                response_text: "Wildfire spreading rapidly. Alert forest department.",
+                decision: {
+                    disaster: "Wildfire",
+                    disaster_type: "wildfire",
+                    severity: "high",
+                    severity_display: "High",
+                    confidence: 89.3,
+                    alert_needed: true,
+                    icon: "🔥",
+                    affected_radius: "15 km",
+                    estimated_displaced: "800",
+                    help_needed: ["Fire extinguishers", "Firefighters", "Rescue helicopters"],
+                    authorities: [
+                        {name: "Forest Dept", role: "Fire Control", number: "1800-123-4567"},
+                        {name: "Fire Brigade", role: "Emergency", number: "101"},
+                        {name: "NDRF", role: "Rescue", number: "1070"}
+                    ]
+                }
+            },
+            {
+                caption: "🌀 Satellite shows spiral cloud formation + IoT wind speed > 120 km/h.",
+                response_text: "Cyclone approaching coast. Evacuate coastal areas immediately.",
+                decision: {
+                    disaster: "Cyclone",
+                    disaster_type: "cyclone",
+                    severity: "critical",
+                    severity_display: "Critical",
+                    confidence: 94.0,
+                    alert_needed: true,
+                    icon: "🌀",
+                    affected_radius: "25 km",
+                    estimated_displaced: "10,000",
+                    help_needed: ["Evacuation buses", "Food packages", "Emergency shelters", "Medical camps"],
+                    authorities: [
+                        {name: "Coast Guard", role: "Rescue", number: "1098"},
+                        {name: "NDMA", role: "Relief", number: "1122"},
+                        {name: "Meteorological Dept", role: "Warning", number: "1800-233-1234"}
+                    ]
+                }
+            }
+        ];
+
+        const randomData = disasterList[Math.floor(Math.random() * disasterList.length)];
+
+        renderAI(randomData);
+        updateSensorsMock();
+        updateStormMock();
+        loadNearbyMap();
+
+        document.getElementById('loadingSection').style.display = 'none';
+        document.getElementById('allResults').style.display = 'block';
+
+        setTimeout(() => {
+            triggerOverlay(randomData.decision, randomData.caption);
+        }, 600);
+
+    }, 3000);
+}
+
+// ============================================
+// 📤 FILE UPLOAD
+// ============================================
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const preview = document.getElementById('preview');
+const analyzeBtn = document.getElementById('analyzeBtn');
+let selectedFile = null;
+
+uploadArea.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+    if (e.target.files.length > 0) {
+        selectedFile = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = ev => {
+            preview.src = ev.target.result;
+            preview.style.display = 'block';
+            uploadArea.querySelector('p').textContent = selectedFile.name;
+        };
+        reader.readAsDataURL(selectedFile);
+        analyzeBtn.disabled = false;
+        document.getElementById('allResults').style.display = 'none';
+    }
+});
+
+analyzeBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    analyzeBtn.disabled = true;
+    document.getElementById('loadingSection').style.display = 'block';
+    document.getElementById('allResults').style.display = 'none';
+    animateSteps();
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+    try {
+        const resp = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await resp.json();
+        await new Promise(r => setTimeout(r, 2000));
+        document.getElementById('loadingSection').style.display = 'none';
+        document.getElementById('allResults').style.display = 'block';
+        renderAI(data);
+        updateSensorsMock();
+        updateStormMock();
+        loadNearbyMap();
+        if (data.decision && data.decision.alert_needed) {
+            setTimeout(() => triggerOverlay(data.decision, data.caption), 600);
+        }
+    } catch(err) {
+        document.getElementById('loadingSection').style.display = 'none';
+        showToast('⚠️ Backend not available. Use Simulate button for demo.', '#f97316');
+    } finally {
+        analyzeBtn.disabled = false;
+    }
+});
+
+// ============================================
+// 🚀 INIT
+// ============================================
+setTimeout(() => showToast('🚀 Disaster Detection System Ready', '#22c55e'), 1000);
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+        try {
+            const reg = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+            console.log('✅ SW registered:', reg.scope);
+        } catch (err) {
+            console.error('❌ SW registration failed:', err);
+        }
+    });
+}
+</script>
+</body>
+</html>
