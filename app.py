@@ -1,6 +1,7 @@
 import os
 import sys
 import io
+import uuid
 import requests
 import qrcode
 import geocoder
@@ -16,6 +17,8 @@ from datetime import datetime, UTC
 from functools import wraps
 import re
 import secrets
+import string
+
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
@@ -37,6 +40,23 @@ SEVERITY_MAP = {
     "Medium":   "Risk",
     "Low":      "Warning"
 }
+
+# ============================================================
+# CONFIRM-BEFORE-SEND ALERT FEATURE
+# ============================================================
+# When the AI flags a disaster with confidence >= CONFIRM_THRESHOLD,
+# we no longer fire SMS/Email immediately. Instead we stash the alert
+# in `pending_alerts` and wait for a human to hit Confirm or Reject
+# on the dashboard. Only /confirm-alert/<id> actually calls
+# send_authority_alerts() — /reject-alert/<id> just cancels it.
+CONFIRM_THRESHOLD = 70  # percent confidence required to even queue an alert
+
+# In-memory store: alert_id -> alert payload + status ("pending"/"confirmed"/"rejected")
+# NOTE: this resets if the Flask process restarts. For production you'd
+# persist this in MongoDB/SQL instead — for the FYP demo an in-memory
+# dict keeps things simple and dependency-free.
+pending_alerts = {}
+
 
 # ============================================================
 # GET REAL LOCATION — IP Based
@@ -411,6 +431,39 @@ def api_login():
     session['user_id'] = user.id
     log_action("login", "User logged in")
     return jsonify({'name': user.name, 'email': user.email, 'role': user.role}), 200
+
+
+@app.route('/api/forgot-password', methods=['POST'])
+@limiter.limit("5 per hour")
+def api_forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or '').strip().lower()
+
+    if not is_valid_email(email):
+        return jsonify({'error': 'Enter a valid email address.'}), 400
+
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        return jsonify({'ok': True, 'message': 'If that email exists, a new password has been sent.'})
+
+    alphabet = string.ascii_letters + string.digits
+    new_password = ''.join(secrets.choice(alphabet) for _ in range(10))
+
+    user.set_password(new_password)
+    db_sql.session.commit()
+
+    try:
+        alert_module.send_email(
+            user.email,
+            "🔑 Your Password Has Been Reset",
+            f"Hello {user.name},\n\nYour new password is: {new_password}\n\nPlease log in and change it immediately.\n\nIf you didn't request this, contact support immediately."
+        )
+    except Exception as e:
+        print(f"⚠️ Could not send reset email: {e}")
+        return jsonify({'error': 'Could not send email. Try again later.'}), 500
+
+    log_action("password_reset", f"Password reset for {user.email}")
+    return jsonify({'ok': True, 'message': 'If that email exists, a new password has been sent.'})
 
 
 @app.route('/api/logout', methods=['POST'])
@@ -1144,7 +1197,7 @@ def predict():
         except Exception as e:
             print(f"⚠️ prediction record save failed: {e}")
 
-        if is_disaster and info:
+        if is_disaster and info and confidence >= CONFIRM_THRESHOLD:
             severity_key     = result.get(
                 "severity_key", "Medium"
             )
@@ -1152,52 +1205,84 @@ def predict():
                 severity_key, severity_key
             )
 
-            # Send alerts with real location
-            send_authority_alerts(
-                top_label, severity_key,
-                severity_display, info, location
-            )
-
-            # Save to MongoDB with real location
-            if alerts_collection is not None:
-                alert_data = {
-                    "disaster":            top_label,
-                    "severity":            severity_display,
-                    "timestamp":           datetime.now(UTC),
-                    "lat":                 location["lat"],
-                    "lng":                 location["lng"],
-                    "city":                location["city"],
-                    "region":              location["region"],
-                    "affected_area":       location["display"],
-                    "affected_radius":     info["affected_radius"],
-                    "estimated_displaced": info["estimated_displaced"],
-                    "help_needed":         info["help_needed"],
-                    "authorities_alerted": [
-                        a["name"] for a in info["authorities"]
-                    ]
-                }
-                try:
-                    alerts_collection.insert_one(alert_data)
-                    print("✅ Alert saved to MongoDB!")
-                except Exception as e:
-                    print(f"⚠️ Could not save alert to MongoDB: {e}")
+            # 🔔 CONFIRM-BEFORE-SEND: queue the alert instead of sending it.
+            # It only goes out once a human hits /confirm-alert/<id>.
+            alert_id = uuid.uuid4().hex[:12]
+            pending_alerts[alert_id] = {
+                "id":                alert_id,
+                "disaster_type":     top_label,
+                "severity_key":      severity_key,
+                "severity_display":  severity_display,
+                "info":              info,
+                "location":          location,
+                "confidence":        round(confidence, 2),
+                "image_path":        filename,
+                "created_at":        datetime.now(UTC),
+                "status":            "pending"
+            }
 
             decision = {
-                "disaster":            info["name"],
-                "disaster_type":       top_label,
-                "icon":                info["icon"],
-                "severity":            severity_key,
-                "severity_display":    severity_display,
-                "alert_needed":        True,
-                "confidence":          round(confidence, 2),
-                "affected_radius":     info["affected_radius"],
-                "estimated_displaced": info["estimated_displaced"],
-                "help_needed":         info["help_needed"],
-                "authorities":         info["authorities"],
-                "location":            location["display"],
-                "city":                location["city"],
-                "lat":                 location["lat"],
-                "lng":                 location["lng"]
+                "disaster":              info["name"],
+                "disaster_type":         top_label,
+                "icon":                  info["icon"],
+                "severity":              severity_key,
+                "severity_display":      severity_display,
+                "alert_needed":          True,
+                "confirmation_required": True,
+                "pending_alert_id":      alert_id,
+                "confidence":            round(confidence, 2),
+                "affected_radius":       info["affected_radius"],
+                "estimated_displaced":   info["estimated_displaced"],
+                "help_needed":           info["help_needed"],
+                "authorities":           info["authorities"],
+                "location":              location["display"],
+                "city":                  location["city"],
+                "lat":                   location["lat"],
+                "lng":                   location["lng"]
+            }
+
+            return jsonify({
+                'predictions':      [{
+                    "label": top_label,
+                    "score": confidence
+                }],
+                'decision':         decision,
+                'caption':          (
+                    f"{info['icon']} {info['name']} detected — "
+                    f"awaiting human confirmation before alerting authorities."
+                ),
+                'response_text':    (
+                    "⏳ Detection queued for confirmation. "
+                    "No SMS/Email has been sent yet."
+                ),
+                'location':         location["display"],
+                'pending_alert_id': alert_id
+            })
+
+        elif is_disaster and info:
+            # Disaster-looking image but confidence is below the confirm
+            # threshold — surface it to the user, but don't queue an alert
+            # and don't notify anyone.
+            severity_key     = result.get("severity_key", "Medium")
+            severity_display = SEVERITY_MAP.get(severity_key, severity_key)
+
+            decision = {
+                "disaster":              info["name"],
+                "disaster_type":         top_label,
+                "icon":                  info["icon"],
+                "severity":              severity_key,
+                "severity_display":      severity_display,
+                "alert_needed":          False,
+                "confirmation_required": False,
+                "confidence":            round(confidence, 2),
+                "affected_radius":       info["affected_radius"],
+                "estimated_displaced":   info["estimated_displaced"],
+                "help_needed":           info["help_needed"],
+                "authorities":           info["authorities"],
+                "location":              location["display"],
+                "city":                  location["city"],
+                "lat":                   location["lat"],
+                "lng":                   location["lng"]
             }
 
             return jsonify({
@@ -1206,8 +1291,12 @@ def predict():
                     "score": confidence
                 }],
                 'decision':      decision,
-                'caption':       info["caption"],
-                'response_text': info["response"],
+                'caption':       (
+                    f"⚠️ Possible {info['name']} detected, but confidence "
+                    f"({confidence:.2f}%) is below the {CONFIRM_THRESHOLD}% "
+                    f"threshold — no alert queued."
+                ),
+                'response_text': "Low-confidence detection. No authorities notified.",
                 'location':      location["display"]
             })
 
@@ -1248,6 +1337,100 @@ def predict():
         return jsonify(
             {'error': f'AI analysis failed: {str(e)}'}
         ), 500
+
+
+# ============================================================
+# CONFIRM / REJECT PENDING ALERTS
+# ============================================================
+@app.route('/api/pending-alerts')
+def api_pending_alerts():
+    """Feed the homepage/dashboard polls to render Confirm/Reject cards."""
+    items = []
+    for aid, a in pending_alerts.items():
+        if a['status'] == 'pending':
+            items.append({
+                'id':               aid,
+                'disaster':         a['info']['name'],
+                'disaster_type':    a['disaster_type'],
+                'icon':             a['info']['icon'],
+                'severity_display': a['severity_display'],
+                'confidence':       a['confidence'],
+                'location':         a['location']['display'],
+                'created_at':       a['created_at'].strftime('%Y-%m-%d %H:%M:%S')
+            })
+    items.sort(key=lambda x: x['created_at'], reverse=True)
+    return jsonify(items)
+
+
+# NOTE: these two routes actually trigger / cancel a real SMS+Email blast to
+# NDMA / Rescue 1122 / Army etc. If you want only staff to be able to do
+# that (recommended for a real deployment), uncomment the role_required
+# line below on both routes — that requires the confirm/reject UI to live
+# behind a login, e.g. on /dashboard instead of the public homepage.
+#
+# @role_required(*STAFF_ROLES)
+
+@app.route('/confirm-alert/<alert_id>', methods=['POST'])
+@limiter.limit("30 per hour")
+def confirm_alert(alert_id):
+    """Human confirms the AI's detection — THIS is what actually fires
+    the SMS/Email to authorities via send_authority_alerts()."""
+    alert = pending_alerts.get(alert_id)
+    if not alert:
+        return jsonify({'error': 'Alert not found or already handled.'}), 404
+    if alert['status'] != 'pending':
+        return jsonify({'error': f"Alert already {alert['status']}."}), 409
+
+    info     = alert['info']
+    location = alert['location']
+
+    send_authority_alerts(
+        alert['disaster_type'], alert['severity_key'],
+        alert['severity_display'], info, location
+    )
+
+    if alerts_collection is not None:
+        alert_data = {
+            "disaster":            alert['disaster_type'],
+            "severity":            alert['severity_display'],
+            "timestamp":           datetime.now(UTC),
+            "lat":                 location["lat"],
+            "lng":                 location["lng"],
+            "city":                location["city"],
+            "region":              location["region"],
+            "affected_area":       location["display"],
+            "affected_radius":     info["affected_radius"],
+            "estimated_displaced": info["estimated_displaced"],
+            "help_needed":         info["help_needed"],
+            "authorities_alerted": [a["name"] for a in info["authorities"]],
+            "confirmed_by":        (current_user().email if current_user() else "anonymous")
+        }
+        try:
+            alerts_collection.insert_one(alert_data)
+            print("✅ Confirmed alert saved to MongoDB!")
+        except Exception as e:
+            print(f"⚠️ Could not save alert to MongoDB: {e}")
+
+    alert['status'] = 'confirmed'
+    log_action("alert_confirmed", f"{alert['disaster_type']} in {location.get('city')}")
+
+    return jsonify({'ok': True, 'status': 'confirmed', 'message': '✅ Alert sent to authorities.'})
+
+
+@app.route('/reject-alert/<alert_id>', methods=['POST'])
+@limiter.limit("30 per hour")
+def reject_alert(alert_id):
+    """Human rejects the AI's detection — nothing is ever sent."""
+    alert = pending_alerts.get(alert_id)
+    if not alert:
+        return jsonify({'error': 'Alert not found or already handled.'}), 404
+    if alert['status'] != 'pending':
+        return jsonify({'error': f"Alert already {alert['status']}."}), 409
+
+    alert['status'] = 'rejected'
+    log_action("alert_rejected", f"{alert['disaster_type']} in {alert['location'].get('city')}")
+
+    return jsonify({'ok': True, 'status': 'rejected', 'message': '🚫 Alert cancelled — nothing was sent.'})
 
 
 # ============================================================
@@ -1505,6 +1688,6 @@ if __name__ == '__main__':
     app.run(
         host='0.0.0.0',
         port=5000,
-        debug=True,
+        debug=False,
         use_reloader=False
     )

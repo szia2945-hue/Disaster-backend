@@ -7,11 +7,12 @@ One-time recovery script: restores Admin login access.
   email/password.
 
 Run this from your project root (same folder as app.py):
-    python fix_admin.py
+    python admin.py
 
 Change EMAIL / NEW_PASSWORD below if you want a different login.
 """
 import sqlite3
+from datetime import datetime, UTC
 from werkzeug.security import generate_password_hash
 
 EMAIL = 'szia2945@gmail.com'
@@ -32,8 +33,8 @@ if row:
     print('Existing account updated -> Admin, password reset.')
 else:
     cur.execute(
-        'INSERT INTO user (name, email, password_hash, role, active) VALUES (?,?,?,?,1)',
-        ('Saqib Zia', EMAIL, pw_hash, 'Admin')
+        'INSERT INTO user (name, email, password_hash, role, active, created_at) VALUES (?,?,?,?,1,?)',
+        ('Saqib Zia', EMAIL, pw_hash, 'Admin', datetime.now(UTC))
     )
     print('New Admin account created.')
 

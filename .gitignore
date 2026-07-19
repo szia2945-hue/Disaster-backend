@@ -1,21 +1,41 @@
-project_code.txt
-project.txt
-project_structure.txt
-structure.txt
-Important_Project_Code.txt
-Important_Files.txt
+.env
+firebase-key.json
+*.db
+uploads/
+__pycache__/
+
+# Virtual environments — inko upload karne ki zaroorat nahi
 .venv/
 .venv-1/
 .venv-2/
 .venv-3/
 .venv-4/
 .venv-5/
-venv/
+.venv-ai/
 tf_venv/
-__pycache__/
-instance/
-uploads/
-firebase-key.json
+venv/
+
+# Bahut bari files jo GitHub allow nahi karta
+project_code.txt
+Important_Project_Code.txt
+project_all_files.txt
+project.zip
+file_list.txt
+files.txt
+project.txt
+project_structure.txt
+structure.txt
+Important_Files.txt
+
+# AI model files — yeh alag se handle karenge (neeche dekhein)
+
+
+# Baaki junk
+.pytest_cache/
+.vscode/
 temp_project/
+disaster_app/
 flutter/
-.env
+instance/
+Meri_Important_Files/
+tests/

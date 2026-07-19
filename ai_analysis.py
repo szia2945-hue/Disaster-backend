@@ -1,59 +1,49 @@
-import torch
-from PIL import Image
-from transformers import CLIPProcessor, CLIPModel
+import os
+import numpy as np
+import cv2
+from tensorflow.keras.models import load_model
 
 # ==========================================================
-# CLIP Model Load
+# Trained Disaster Detection Model Load
 # ==========================================================
-model_name = "openai/clip-vit-base-patch32"
+# Path to the .keras file — this must sit in the same folder as this
+# ai_analysis.py file. Change this only if you move the model elsewhere.
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "natural_disaster.keras")
+
 try:
-    clip_model     = CLIPModel.from_pretrained(model_name)
-    clip_processor = CLIPProcessor.from_pretrained(model_name)
-    print("✅ CLIP Zero-Shot Model loaded successfully!")
+    trained_model = load_model(MODEL_PATH)
+    print("✅ Trained Disaster Detection Model loaded successfully!")
 except Exception as e:
-    print(f"⚠️ CLIP load failed: {e}")
-    clip_model     = None
-    clip_processor = None
+    print(f"⚠️ Trained model load failed: {e}")
+    trained_model = None
 
-# ==========================================================
-# CANDIDATE LABELS — More specific for better accuracy
-# ==========================================================
-CANDIDATE_LABELS = [
-    # ── Disasters ──
-    "a photo of a massive uncontrolled fire burning buildings with flames and smoke spreading",
-    "a photo of a wildfire burning a large area of forest out of control",
-    "a photo of a flood with water submerging streets houses and cars",
-    "a photo of a flash flood with rushing brown water covering roads",
-    "a photo of earthquake damage with collapsed buildings and rubble",
-    "a photo of destroyed buildings after an earthquake with debris",
-    "a photo of a cyclone or hurricane with dark clouds and strong winds",
-    "a photo of a storm with heavy rain strong winds and destruction",
-    # ── Normal / Safe ──
-    "a photo of a small controlled campfire or bonfire for cooking or camping at night",
-    "a photo of a candle, fireplace, stove, or barbecue grill with a small contained flame",
-    "a photo of a normal street with people walking",
-    "a photo of a vehicle like truck or car on a road",
-    "a photo of green trees and nature landscape",
-    "a photo of a building or house in good condition",
-    "a photo of a person or crowd of people",
-    "a photo of food or everyday objects",
-    "a photo of a safe normal environment",
-    "a photo of clear sky and sunny weather",
-    "a photo of a calm river, lake, or beach with normal water levels",
-    "a photo of a quiet forest or campsite with no fire or damage"
-]
+# Second, smaller model: only decides Disaster vs Normal. This runs first,
+# as a gatekeeper, so that random/everyday photos never even reach the
+# 4-class model (which was never trained on a "Normal" option and would
+# otherwise always be forced to pick one of its 4 disaster classes).
+BINARY_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "disaster_binary.keras")
 
-# Which candidate labels count as "disaster" evidence vs "normal" evidence.
-# Matched by exact index below (built once at import time) instead of fragile
-# substring checks, since substring matching on full sentences was matching
-# words like "flames"/"burning" inside the sentence text itself.
-DISASTER_LABEL_TYPES = {
-    0: "fire", 1: "fire",
-    2: "flood", 3: "flood",
-    4: "earthquake", 5: "earthquake",
-    6: "cyclone", 7: "cyclone",
+try:
+    binary_model = load_model(BINARY_MODEL_PATH)
+    print("✅ Binary Disaster/Normal Gatekeeper Model loaded successfully!")
+except Exception as e:
+    print(f"⚠️ Binary model load failed: {e}")
+    binary_model = None
+
+# Order matters here — it must match the alphabetical class order the
+# model was trained with (Cyclone, Earthquake, Flood, Wildfire).
+CLASSES = ["Cyclone", "Earthquake", "Flood", "Wildfire"]
+
+# Order for the binary gatekeeper model (alphabetical: Disaster, Normal).
+BINARY_CLASSES = ["Disaster", "Normal"]
+
+# Maps the model's raw class names to the keys used in DISASTER_DB below.
+CLASS_TO_DB_KEY = {
+    "Cyclone":    "cyclone",
+    "Earthquake": "earthquake",
+    "Flood":      "flood",
+    "Wildfire":   "fire",
 }
-NORMAL_LABEL_INDICES = set(range(8, len(CANDIDATE_LABELS)))
 
 # ==========================================================
 # DISASTER DATABASE
@@ -299,44 +289,38 @@ def get_disaster_info(disaster_type, severity_key):
 
 def classify_disaster(image_path):
     """
-    Deprecated/fallback zero-shot classification.
-    Runs basic CLIP classification over candidate labels.
+    Deprecated/fallback classifier. Kept only so nothing else in the app
+    breaks if it's still imported somewhere. Delegates to cascade_predict.
     """
-    if clip_model is None or clip_processor is None:
-        return [{"label": "fire", "score": 50.0}]
-    try:
-        image  = Image.open(image_path).convert("RGB")
-        inputs = clip_processor(
-            text=CANDIDATE_LABELS,
-            images=image,
-            return_tensors="pt",
-            padding=True
-        )
-        with torch.no_grad():
-            outputs          = clip_model(**inputs)
-            logits_per_image = outputs.logits_per_image
-            probs            = logits_per_image.softmax(dim=1)
+    result = cascade_predict(image_path)
+    return [{"label": result.get("label", "error"), "score": result.get("score", 0.0)}]
 
-        results = []
-        for i, label in enumerate(CANDIDATE_LABELS):
-            results.append({
-                "label": label,
-                "score": probs[0][i].item() * 100
-            })
-        results.sort(key=lambda x: x["score"], reverse=True)
-        return results
-    except Exception as e:
-        print(f"❌ CLIP error: {e}")
-        return [{"label": "error", "score": 0.0}]
+
+def _preprocess_image(image_path):
+    """Same preprocessing both models were trained with: BGR->RGB, resize to 224x224."""
+    image = cv2.imread(image_path)
+    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    image = cv2.resize(image, (224, 224))
+    image = image.astype("float32")
+    image = np.expand_dims(image, axis=0)  # shape becomes (1, 224, 224, 3)
+    return image
 
 
 def cascade_predict(image_path):
     """
-    Robust AI Prediction Workflow using CLIP Prompt Ensembling.
-    Groups candidate prompts by class, computes average class embeddings,
-    calculates probabilities, and applies strict thresholds to eliminate false positives.
+    Two-stage AI prediction:
+
+      Stage 1 (gatekeeper): disaster_binary.keras decides Disaster vs Normal.
+      This model was trained on real disaster photos AND thousands of
+      everyday/normal images (buildings, streets, nature, etc.), so it can
+      actually recognize "this isn't a disaster" instead of being forced
+      to guess.
+
+      Stage 2 (classifier): only runs if Stage 1 says "Disaster". Then
+      natural_disaster.keras (trained only on Cyclone/Earthquake/Flood/
+      Wildfire) decides which specific disaster type it is.
     """
-    if clip_model is None or clip_processor is None:
+    if binary_model is None or trained_model is None:
         return {
             "label": "error",
             "score": 0.0,
@@ -345,153 +329,70 @@ def cascade_predict(image_path):
         }
 
     try:
-        # Grouped prompts for prompt ensembling
-        class_prompts = {
-            "fire": [
-                "a photo of a massive uncontrolled fire burning buildings with flames and smoke spreading",
-                "a photo of a wildfire burning a large area of forest out of control",
-                "a photo of an active fire disaster with bright red flames and black smoke",
-                "a photo of a building engulfed in huge flames and smoke"
-            ],
-            "flood": [
-                "a photo of a flood with water submerging streets houses and cars",
-                "a photo of a flash flood with rushing brown water covering roads",
-                "a photo of deep floodwaters covering buildings and infrastructure",
-                "a photo of severe flooding disaster with water everywhere"
-            ],
-            "earthquake": [
-                "a photo of earthquake damage with collapsed buildings and rubble",
-                "a photo of destroyed buildings after an earthquake with debris",
-                "a photo of earthquake destruction with cracked roads and collapsed concrete structures",
-                "a photo of buildings collapsed into heaps of rubble after an earthquake"
-            ],
-            "cyclone": [
-                "a photo of a cyclone or hurricane with dark clouds and strong winds",
-                "a photo of a storm with heavy rain strong winds and destruction",
-                "a photo of severe cyclone storm damage with fallen trees and high winds",
-                "a photo of a powerful tropical storm or hurricane blowing roofs off buildings"
-            ],
-            "normal": [
-                "a photo of a small controlled campfire or bonfire for cooking or camping at night",
-                "a photo of a candle, fireplace, stove, or barbecue grill with a small contained flame",
-                "a photo of a normal street with people walking",
-                "a photo of a vehicle like truck or car on a road",
-                "a photo of green trees and nature landscape",
-                "a photo of a building or house in good condition",
-                "a photo of a person or crowd of people",
-                "a photo of food or everyday objects",
-                "a photo of a safe normal environment",
-                "a photo of clear sky and sunny weather",
-                "a photo of a calm river, lake, or beach with normal water levels",
-                "a photo of a quiet forest or campsite with no fire or damage"
-            ]
-        }
+        image = _preprocess_image(image_path)
 
-        # Flatten prompts and keep track of their classes
-        flat_prompts = []
-        prompt_class_map = []
-        for cls, prompts in class_prompts.items():
-            for p in prompts:
-                flat_prompts.append(p)
-                prompt_class_map.append(cls)
+        # ---- Stage 1: Disaster vs Normal ----
+        binary_preds = binary_model.predict(image, verbose=0)[0]
+        binary_probs = {BINARY_CLASSES[i]: float(binary_preds[i]) * 100 for i in range(len(BINARY_CLASSES))}
 
-        image = Image.open(image_path).convert("RGB")
-        inputs = clip_processor(
-            text=flat_prompts,
-            images=image,
-            return_tensors="pt",
-            padding=True
-        )
+        print("🔍 GATEKEEPER (Disaster vs Normal) BREAKDOWN:")
+        for cls in BINARY_CLASSES:
+            print(f"    {cls:10s}: {binary_probs[cls]:5.1f}%")
 
-        with torch.no_grad():
-            # Get text and image features from CLIP
-            image_features = clip_model.get_image_features(pixel_values=inputs['pixel_values'])
-            text_features = clip_model.get_text_features(input_ids=inputs['input_ids'], attention_mask=inputs['attention_mask'])
+        disaster_confidence = binary_probs["Disaster"]
 
-            # Normalize features to unit length
-            image_features = image_features / image_features.norm(dim=-1, keepdim=True)
-            text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+        # Tune this if you're seeing too many false positives/negatives.
+        MIN_GATE_CONFIDENCE = 70.0
 
-            # Average the normalized embeddings for each class
-            class_embeddings = []
-            classes_ordered = ["fire", "flood", "earthquake", "cyclone", "normal"]
-            for cls in classes_ordered:
-                indices = [i for i, c in enumerate(prompt_class_map) if c == cls]
-                cls_feats = text_features[indices]
-                avg_feat = cls_feats.mean(dim=0)
-                avg_feat = avg_feat / avg_feat.norm(dim=-1, keepdim=True)
-                class_embeddings.append(avg_feat)
-
-            class_embeddings = torch.stack(class_embeddings)  # Shape: (5, embedding_dim)
-
-            # Calculate cosine similarities (dot product)
-            logit_scale = clip_model.logit_scale.exp()
-            similarities = torch.matmul(image_features, class_embeddings.t()) * logit_scale  # Shape: (1, 5)
-            probs = similarities.softmax(dim=-1)[0]  # Shape: (5,)
-
-        # Build results dictionary
-        class_probs = {classes_ordered[i]: probs[i].item() * 100 for i in range(len(classes_ordered))}
-
-        # Determine predicted class (highest probability)
-        predicted_class = max(class_probs, key=class_probs.get)
-        score = class_probs[predicted_class]
-        normal_score = class_probs["normal"]
-
-        # Classification thresholds:
-        # 1. The predicted class must not be "normal".
-        # 2. The predicted class probability must be >= 50.0% (random guess is 20%).
-        # 3. The margin between the predicted class and the "normal" class must be >= 10.0%
-        #    to ensure we are confident the image is not a normal scene.
-        MIN_DISASTER_CONFIDENCE = 50.0
-        MIN_MARGIN_OVER_NORMAL  = 10.0
-
-        is_disaster = (
-            predicted_class != "normal"
-            and score >= MIN_DISASTER_CONFIDENCE
-            and (score - normal_score) >= MIN_MARGIN_OVER_NORMAL
-        )
-
-        if is_disaster:
-            # Calibrate severity based on the ensembled probability score
-            if score > 80:
-                severity_key = "Critical"
-            elif score > 65:
-                severity_key = "High"
-            else:
-                severity_key = "Medium"
-
-            info = get_disaster_info(predicted_class, severity_key)
-
-            print(
-                f"🚨 Detected: {predicted_class.upper()} | "
-                f"Confidence: {score:.1f}% | Normal score: {normal_score:.1f}% | "
-                f"Severity: {severity_key}"
-            )
-
+        if disaster_confidence < MIN_GATE_CONFIDENCE:
+            print(f"✅ Gatekeeper says NORMAL ({100 - disaster_confidence:.1f}% confidence)")
             return {
-                "label":         predicted_class,
-                "score":         score,
-                "is_disaster":   True,
-                "raw_label":     f"a photo of a {predicted_class} disaster",
-                "severity_key":  severity_key,
-                "disaster_info": info
+                "label":         "normal",
+                "score":         100 - disaster_confidence,
+                "is_disaster":   False,
+                "raw_label":     "a photo of a safe normal environment",
+                "disaster_info": None
             }
 
-        # Falls back to normal / safe if it fails any threshold
+        # ---- Stage 2: Which disaster type? ----
+        preds = trained_model.predict(image, verbose=0)[0]
+        class_probs = {CLASSES[i]: float(preds[i]) * 100 for i in range(len(CLASSES))}
+
+        predicted_class = max(class_probs, key=class_probs.get)
+        score = class_probs[predicted_class]
+        db_key = CLASS_TO_DB_KEY[predicted_class]
+
+        print("🔍 DISASTER TYPE BREAKDOWN:")
+        for cls in CLASSES:
+            marker = " <-- TOP" if cls == predicted_class else ""
+            print(f"    {cls:12s}: {class_probs[cls]:5.1f}%{marker}")
+
+        if score > 90:
+            severity_key = "Critical"
+        elif score > 75:
+            severity_key = "High"
+        else:
+            severity_key = "Medium"
+
+        info = get_disaster_info(db_key, severity_key)
+
         print(
-            f"✅ No disaster detected. Predicted: {predicted_class} ({score:.1f}%) | "
-            f"Normal score: {normal_score:.1f}%"
+            f"🚨 Detected: {db_key.upper()} | "
+            f"Gate confidence: {disaster_confidence:.1f}% | "
+            f"Type confidence: {score:.1f}% | Severity: {severity_key}"
         )
+
         return {
-            "label":         "normal",
-            "score":         normal_score,
-            "is_disaster":   False,
-            "raw_label":     "a photo of a safe normal environment",
-            "disaster_info": None
+            "label":         db_key,
+            "score":         score,
+            "is_disaster":   True,
+            "raw_label":     f"a photo of a {db_key} disaster",
+            "severity_key":  severity_key,
+            "disaster_info": info
         }
 
     except Exception as e:
-        print(f"❌ CLIP ensembling prediction failed: {e}")
+        print(f"❌ Cascade prediction failed: {e}")
         return {
             "label": "error",
             "score": 0.0,

@@ -20,7 +20,7 @@
                     </select>
                 </td>
                 <td><span class="badge {% if u.active %}on{% else %}off{% endif %}" id="status-{{ u.id }}">{{ 'Active' if u.active else 'Inactive' }}</span></td>
-                <td style="color:#888; font-size:0.78rem;">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                <td style="color:#888; font-size:0.78rem;">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '—' }}</td>
                 <td>
                     <button class="btn small" onclick="toggleActive({{ u.id }})">
                         {{ 'Deactivate' if u.active else 'Activate' }}

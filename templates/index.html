@@ -714,6 +714,90 @@
             transition: 0.3s;
         }
         .db-btn:hover { background: var(--bg-elevated); border-color: var(--red); }
+        button.db-btn { cursor: pointer; font-family: inherit; }
+        button.db-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Confirm/Reject accent variants for the top detection banner */
+        .db-btn-confirm {
+            background: linear-gradient(135deg, var(--green), #16a34a);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.3);
+        }
+        .db-btn-confirm:hover { box-shadow: 0 0 22px rgba(34, 197, 94, 0.5); border-color: transparent; }
+        .db-btn-reject {
+            background: transparent;
+            color: var(--red-light);
+            border-color: rgba(225, 29, 72, 0.5);
+        }
+        .db-btn-reject:hover { background: rgba(225, 29, 72, 0.12); border-color: var(--red); }
+
+        /* =============================================
+           🔔 PENDING ALERT CONFIRMATION (new feature)
+        ============================================= */
+        .pending-section { margin-bottom: 28px; display: none; }
+        .pending-section.show { display: block; }
+        .pending-grid { display: grid; gap: 12px; }
+        .pending-card {
+            background: var(--bg-card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            border-left: 4px solid var(--orange);
+            border-radius: 16px;
+            padding: 16px 22px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            animation: pendingGlow 2.5s ease-in-out infinite;
+        }
+        @keyframes pendingGlow {
+            0%, 100% { box-shadow: var(--shadow); }
+            50% { box-shadow: 0 0 22px rgba(249, 115, 22, 0.22), var(--shadow); }
+        }
+        .pending-left { display: flex; align-items: center; gap: 14px; }
+        .pending-icon { font-size: 1.8rem; }
+        .pending-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .pending-meta { font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; }
+        .pending-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-confirm, .btn-reject {
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 0.74rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: 0.3px;
+        }
+        .btn-confirm {
+            background: linear-gradient(135deg, var(--green), #16a34a);
+            color: white;
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.3);
+        }
+        .btn-confirm:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(34, 197, 94, 0.5); }
+        .btn-reject {
+            background: transparent;
+            color: var(--red-light);
+            border: 1px solid rgba(225, 29, 72, 0.5);
+        }
+        .btn-reject:hover { background: rgba(225, 29, 72, 0.12); border-color: var(--red); transform: translateY(-2px); }
+        .btn-confirm:disabled, .btn-reject:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        @media (max-width: 480px) {
+            .pending-card { padding: 14px 16px; }
+            .pending-actions { width: 100%; }
+            .btn-confirm, .btn-reject { flex: 1; }
+        }
 
         /* =============================================
            FOOTER
@@ -793,7 +877,7 @@
         <div class="sub" data-i18n="hero-sub">Protecting Pakistan from Natural Disasters</div>
         <p data-i18n="hero-desc">Real-time disaster detection using Computer Vision & Machine Learning. Automated alerts to NDMA, Rescue 1122, Army and all emergency services.</p>
 
-        <!-- Detection Banner -->
+        <!-- Detection Banner (shows YOUR last upload's status: pending / confirmed / rejected) -->
         <div class="detection-banner" id="detectionBanner">
             <div class="db-left">
                 <span class="db-icon" id="dbIcon">🚨</span>
@@ -802,11 +886,24 @@
                     <div class="db-meta" id="dbMeta">—</div>
                 </div>
             </div>
-            <div class="db-actions">
+            <div class="db-actions" id="dbActions">
                 <a href="/dashboard" class="db-btn" data-i18n="db-dashboard">📊 Dashboard</a>
                 <a href="/fristaid" class="db-btn" data-i18n="db-firstaid">🩺 First Aid</a>
             </div>
         </div>
+    </div>
+
+    <!-- ===== 🔔 PENDING ALERT CONFIRMATION (new feature) =====
+         Shows every alert the AI has queued (confidence >= 70%) that is
+         still waiting for a human Confirm/Reject. This list is live —
+         it polls the backend, so it works even for alerts triggered by
+         someone else's upload, not just the alert stored in this browser. -->
+    <div class="pending-section" id="pendingSection">
+        <div class="section-title">
+            <span>🔔 Pending Alert Confirmation</span>
+            <span class="line"></span>
+        </div>
+        <div class="pending-grid" id="pendingGrid"></div>
     </div>
 
     <!-- ===== STATS ===== -->
@@ -1152,7 +1249,86 @@ async function loadStats() {
 }
 
 // ============================================
-// 🎯 DETECTION BANNER
+// 🔔 PENDING ALERTS — confirm/reject feature
+// ============================================
+async function loadPendingAlerts() {
+    try {
+        const resp = await fetch('/api/pending-alerts');
+        const alerts = await resp.json();
+        const section = document.getElementById('pendingSection');
+        const grid = document.getElementById('pendingGrid');
+
+        if (!alerts.length) {
+            section.classList.remove('show');
+            grid.innerHTML = '';
+            return;
+        }
+
+        section.classList.add('show');
+        grid.innerHTML = alerts.map(a => `
+            <div class="pending-card" id="pending-${a.id}">
+                <div class="pending-left">
+                    <span class="pending-icon">${a.icon}</span>
+                    <div>
+                        <div class="pending-title">${a.disaster} — ${a.severity_display}</div>
+                        <div class="pending-meta">📍 ${a.location} · Confidence ${a.confidence}% · ${a.created_at}</div>
+                    </div>
+                </div>
+                <div class="pending-actions">
+                    <button class="btn-confirm" onclick="handleAlertAction('${a.id}', 'confirm')">✅ Confirm &amp; Send</button>
+                    <button class="btn-reject" onclick="handleAlertAction('${a.id}', 'reject')">🚫 Reject</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        // Silent fail — section just stays hidden
+    }
+}
+
+async function handleAlertAction(id, action) {
+    const card = document.getElementById(`pending-${id}`);
+    const buttons = card ? card.querySelectorAll('button') : [];
+    buttons.forEach(b => b.disabled = true);
+
+    try {
+        const resp = await fetch(`/${action}-alert/${id}`, { method: 'POST' });
+        const data = await resp.json();
+
+        if (resp.ok) {
+            showToast(data.message, action === 'confirm' ? '#22c55e' : '#e11d48');
+            if (card) card.remove();
+
+            const grid = document.getElementById('pendingGrid');
+            if (!grid.children.length) {
+                document.getElementById('pendingSection').classList.remove('show');
+            }
+
+            // Keep the top detection banner in sync if it's showing this same alert
+            const raw = localStorage.getItem('lastDetection');
+            if (raw) {
+                try {
+                    const d = JSON.parse(raw);
+                    if (d.pending_alert_id === id) {
+                        d.status = action === 'confirm' ? 'confirmed' : 'rejected';
+                        localStorage.setItem('lastDetection', JSON.stringify(d));
+                        showDetectionBanner();
+                    }
+                } catch (e) {}
+            }
+
+            loadStats();
+        } else {
+            showToast(data.error || 'Action failed. Please try again.', '#e11d48');
+            buttons.forEach(b => b.disabled = false);
+        }
+    } catch (e) {
+        showToast('Network error — please try again.', '#e11d48');
+        buttons.forEach(b => b.disabled = false);
+    }
+}
+
+// ============================================
+// 🎯 DETECTION BANNER (your own last upload)
 // ============================================
 function showDetectionBanner() {
     const raw = localStorage.getItem('lastDetection');
@@ -1161,12 +1337,46 @@ function showDetectionBanner() {
         const d = JSON.parse(raw);
         const EMOJIS = { fire:'🔥', flood:'🌊', earthquake:'🏚️', cyclone:'🌀', normal:'✅' };
         const banner = document.getElementById('detectionBanner');
+        const actionsEl = document.getElementById('dbActions');
         document.getElementById('dbIcon').textContent = EMOJIS[d.disaster_type] || '🚨';
-        document.getElementById('dbTitle').textContent = d.alert_needed
-            ? `⚠️ Last Detection: ${d.disaster} — ${d.severity_display}`
-            : `✅ Last Detection: No disaster — System safe`;
-        document.getElementById('dbMeta').textContent = `Confidence: ${d.confidence}% | ${d.detected_at || 'recently'}`;
-        banner.className = d.alert_needed ? 'detection-banner show' : 'detection-banner show safe';
+
+        if (d.confirmation_required && d.status !== 'confirmed' && d.status !== 'rejected') {
+            // Still waiting on a human decision
+            document.getElementById('dbTitle').textContent = `⏳ Awaiting Confirmation: ${d.disaster} — ${d.severity_display}`;
+            document.getElementById('dbMeta').textContent = `Confidence: ${d.confidence}% | No alert sent yet`;
+            banner.className = 'detection-banner show';
+            actionsEl.innerHTML = `
+                <button class="db-btn db-btn-confirm" onclick="handleAlertAction('${d.pending_alert_id}', 'confirm')">✅ Confirm &amp; Send</button>
+                <button class="db-btn db-btn-reject" onclick="handleAlertAction('${d.pending_alert_id}', 'reject')">🚫 Reject</button>
+            `;
+        } else if (d.status === 'confirmed') {
+            document.getElementById('dbTitle').textContent = `📨 Alert Sent: ${d.disaster} — ${d.severity_display}`;
+            document.getElementById('dbMeta').textContent = `Confidence: ${d.confidence}% | Authorities notified`;
+            banner.className = 'detection-banner show';
+            actionsEl.innerHTML = `
+                <a href="/dashboard" class="db-btn">📊 Dashboard</a>
+                <a href="/fristaid" class="db-btn">🩺 First Aid</a>
+            `;
+        } else if (d.status === 'rejected') {
+            document.getElementById('dbTitle').textContent = `🚫 Alert Rejected: ${d.disaster}`;
+            document.getElementById('dbMeta').textContent = `No notification was sent`;
+            banner.className = 'detection-banner show safe';
+            actionsEl.innerHTML = `
+                <a href="/dashboard" class="db-btn">📊 Dashboard</a>
+                <a href="/fristaid" class="db-btn">🩺 First Aid</a>
+            `;
+        } else {
+            // Normal / no-disaster or a legacy record with no confirmation flow
+            document.getElementById('dbTitle').textContent = d.alert_needed
+                ? `⚠️ Last Detection: ${d.disaster} — ${d.severity_display}`
+                : `✅ Last Detection: No disaster — System safe`;
+            document.getElementById('dbMeta').textContent = `Confidence: ${d.confidence}% | ${d.detected_at || 'recently'}`;
+            banner.className = d.alert_needed ? 'detection-banner show' : 'detection-banner show safe';
+            actionsEl.innerHTML = `
+                <a href="/dashboard" class="db-btn">📊 Dashboard</a>
+                <a href="/fristaid" class="db-btn">🩺 First Aid</a>
+            `;
+        }
     } catch(e) {}
 }
 
@@ -1184,7 +1394,9 @@ window.addEventListener('beforeinstallprompt', e => {
 // ============================================
 showDetectionBanner();
 loadStats();
+loadPendingAlerts();
 setInterval(loadStats, 15000);
+setInterval(loadPendingAlerts, 10000);
 setTimeout(() => showToast('🚀 PakResQ — System Ready', '#22c55e'), 1000);
 
 // ============================================

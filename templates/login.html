@@ -163,6 +163,11 @@
         margin-bottom: 1rem;
     }
     .banner.show { display: flex; }
+    .banner.success {
+        background: rgba(52,211,153,0.1);
+        border-color: rgba(52,211,153,0.28);
+        color: #34d399;
+    }
 
     form { display: flex; flex-direction: column; gap: 0.9rem; }
 
@@ -415,10 +420,10 @@
 </div>
 
 <script>
-    function setBanner(id, message) {
+    function setBanner(id, message, type) {
         const el = document.getElementById(id);
         el.textContent = message;
-        el.className = 'banner show';
+        el.className = 'banner show' + (type === 'success' ? ' success' : '');
     }
     function clearBanner(id) {
         document.getElementById(id).className = 'banner';
@@ -448,9 +453,28 @@
         document.getElementById(fieldId).classList.remove('invalid');
     }
 
-    function forgotPassword(evt) {
+    async function forgotPassword(evt) {
         evt.preventDefault();
-        setBanner('loginBanner', 'Password reset isn\u2019t wired up yet.');
+        const email = prompt('Enter your account email address:');
+        if (!email) return;
+
+        setBanner('loginBanner', 'Sending new password...');
+
+        try {
+            const res = await fetch('/api/forgot-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email.trim() })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setBanner('loginBanner', data.message || 'Check your email for a new password.', 'success');
+            } else {
+                setBanner('loginBanner', data.error || 'Something went wrong.');
+            }
+        } catch (err) {
+            setBanner('loginBanner', 'Network error. Try again.');
+        }
     }
 
     document.getElementById('signupPassword').addEventListener('input', function() {
