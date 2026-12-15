@@ -27,11 +27,13 @@
 6. [Getting Started](#-getting-started)
 7. [User Roles](#-user-roles)
 8. [API Reference](#-api-reference)
-9. [Security](#-security)
-10. [Screenshots](#-screenshots)
-11. [Future Improvements](#-future-improvements)
-12. [Team](#-team)
-13. [License](#-license)
+9. [Use Cases and Testing](#-use-cases-and-testing)
+10. [Project Documentation](#-project-documentation)
+11. [Security](#-security)
+12. [Screenshots](#-screenshots)
+13. [Future Improvements](#-future-improvements)
+14. [Team](#-team)
+15. [License](#-license)
 
 ---
 
@@ -62,19 +64,20 @@ This project is a **Final Year Project (FYP)** that tackles the problem with Art
 ### 🔔 Confirm-Before-Send Alerts
 - Detections with **70% or higher confidence** go into a pending queue
 - A human **confirms or rejects** each alert
-- Only confirmed alerts trigger SMS and email to the admin and all active authorities
+- Only confirmed alerts trigger the **multi-channel alert system** (SMS, email and push notifications) to the admin and all active authorities
 - Duplicate alerts for the same disaster and city within 10 minutes are skipped automatically
 
 ### 🆘 Emergency Tools
 - One-tap **SOS** with GPS location by SMS and email
 - Automatic IP-based location detection and location history
-- Nearby help, first aid guide and offline page
+- **Nearby Help Finder** for hospitals and rescue services (Google Maps API)
+- First aid guide and offline page
 - QR code to open the app instantly on a phone
 - Installable **PWA** with service worker
 
 ### 🛰️ Live Monitoring
-- Sensor readings and analysis
-- Storm risk from live weather data (OpenWeather API)
+- **Sensor data analysis with ML anomaly detection**
+- Storm / weather risk analysis from live weather data (OpenWeather API)
 - Satellite data for fires, earthquakes, floods and cyclones
 
 ### 🛡️ Admin Panel
@@ -118,7 +121,7 @@ flowchart TD
 | **Frontend** | HTML, CSS, JavaScript (Jinja2 templates), PWA |
 | **Security** | Flask-Limiter, Werkzeug password hashing, CSRF tokens |
 | **Reports** | ReportLab (PDF), OpenPyXL (Excel) |
-| **External APIs** | OpenWeather, IP geolocation (ipapi.co) |
+| **External APIs** | OpenWeather, Google Maps, IP geolocation (ipapi.co) |
 | **Utilities** | Requests, geocoder, qrcode, python-dotenv |
 
 ---
@@ -289,6 +292,58 @@ pytest
 
 ---
 
+## 📋 Use Cases and Testing
+
+The system was analysed and designed around **18 use cases** and verified with **21 test cases**, all documented in the project report.
+
+### Use Cases
+
+| ID | Use Case | ID | Use Case |
+|----|----------|----|----------|
+| UC-01 | User Registration (Sign Up) | UC-10 | Sensor Data and Weather Forecast |
+| UC-02 | User Login (Sign In) | UC-11 | Manage Authorities |
+| UC-03 | Password Recovery | UC-12 | Manage Rescue Teams |
+| UC-04 | Disaster Detection | UC-13 | Manage Users |
+| UC-05 | Confirm Alert (Authorize Dispatch) | UC-14 | Generate Reports (PDF / Excel) |
+| UC-06 | Reject Alert (False Alarm) | UC-15 | Manage Notifications |
+| UC-07 | View Dashboard and Alert History | UC-16 | Audit Logs |
+| UC-08 | SOS Emergency Alert | UC-17 | QR Code Generation |
+| UC-09 | Nearby Help (Hospitals / Rescue) | UC-18 | PWA Service Worker |
+
+### Test Coverage
+
+| Area | Test Cases |
+|------|------------|
+| Authentication | TC-01 Registration, TC-02 Login, TC-03 Password Recovery |
+| AI Detection | TC-04 Image Upload, TC-05 Classification Accuracy, TC-10 Sensor Anomaly Detection (ML) |
+| Alerts | TC-06 Confirm Alert and Send SMS / Email / Push, TC-07 Reject False Alert, TC-20 Duplicate Alert Prevention (Cooldown) |
+| Emergency Tools | TC-08 SOS Alert, TC-09 Nearby Help Finder, TC-16 IP-Based Location, TC-17 Storm / Weather Analysis |
+| Admin Panel | TC-11 Authorities, TC-12 Update User Role, TC-13 Deactivate User, TC-21 Rescue Teams |
+| Reports | TC-14 PDF Report, TC-15 Excel Report |
+| System | TC-18 PWA Service Worker, TC-19 QR Code Generation |
+
+Automated tests can be run with `pytest`.
+
+---
+
+## 📚 Project Documentation
+
+The full Final Year Project report is available in the `docs/` folder:
+
+📄 **[FYP Documentation (PDF)](docs/FYP_Documentation.pdf)**
+
+| Chapter | Contents |
+|---------|----------|
+| 1. Introduction | Background, problem statement, proposed solution, objectives, scope, stakeholders, features, tools and technologies |
+| 2. System Analysis | Use case model, system sequence diagrams, domain model, activity diagram, non-functional requirements, SDLC model |
+| 3. System Design | Class diagram, entity relationship diagram (ERD), software architecture |
+| 4. Implementation | Authentication and roles, AI disaster detection, sensor ML anomaly detection, human confirmation, multi-channel alerts, location tracking, SOS, nearby help, admin panel, PWA and offline support, reporting, security |
+| 5. Testing | Functional test cases and non-functional testing |
+| 6. Conclusion | Summary of results and future work |
+| 7. User Manual | Step-by-step guide for every screen |
+
+---
+
 ## 🔐 Security
 
 - Passwords are hashed with Werkzeug (never stored in plain text)
@@ -336,11 +391,12 @@ pytest
 | | |
 |---|---|
 | **Project Title** | AI-Based Disaster Detection & Emergency Response System |
-| **Developer(s)** | _Your Name_ (Roll No: _XXXX_) |
-| **Supervisor** | _Supervisor Name_ |
-| **Department** | _Department of Computer Science_ |
-| **University** | _Your University Name_ |
-| **Session** | _2022 - 2026_ |
+| **Developers** | Saqib Zia (855-FOC/BSIT/F22A), Farhan Jamil (846-FOC/BSIT/F22) |
+| **Supervisor** | Mr. Tahir Hussain |
+| **Program** | BS Information Technology (BSIT) |
+| **Faculty** | Faculty of Computing (FOC) |
+| **University** | International Islamic University, Islamabad (IIUI) |
+| **Batch** | Fall 2022 |
 
 ---
 
@@ -355,4 +411,4 @@ Licensed under the **MIT License**. See the `LICENSE` file for details.
 
 ⭐ If you found this project useful, please give it a star!
 
-</div>
+</div> 
