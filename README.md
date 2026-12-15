@@ -369,9 +369,7 @@ The full Final Year Project report is available in the `docs/` folder:
 |:-------------:|:---------------:|
 | ![Confirm](screenshots/confirm.png) | ![Admin](screenshots/admin.png) |
 
-| Analytics | Mobile View |
-|:---------:|:-----------:|
-| ![Analytics](screenshots/analytics.png) | ![Mobile](screenshots/mobile.png) |
+
 
 ---
 
