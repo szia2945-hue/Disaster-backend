@@ -1,84 +1,146 @@
-# Disaster Response System (Backend)
+<div align="center">
 
-An AI-powered disaster detection and emergency response web application built with **Flask**. Users upload an image, the AI model classifies whether it shows a natural disaster, and, after a **human confirms** the detection, SMS and email alerts are sent to the relevant authorities. The project also includes live sensor and weather monitoring, satellite data, an SOS feature, and a role-based admin panel.
+# 🌍 AI-Based Disaster Detection & Emergency Response System
+
+**An intelligent web platform that detects natural disasters from images, verifies them with a human in the loop, and instantly alerts the responsible authorities.**
+
+![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Backend-000000?logo=flask&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras%20%7C%20TFLite-FF6F00?logo=tensorflow&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Realtime%20DB-FFCA28?logo=firebase&logoColor=black)
+![SQLite](https://img.shields.io/badge/SQLite-Users%20DB-003B57?logo=sqlite&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?logo=pwa&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Final%20Year%20Project-success)
+
+</div>
 
 ---
 
-## Features
+## 📑 Table of Contents
 
-### AI Detection
-- Image-based disaster classification using trained Keras / TFLite models (`cascade_predict` in `ai_analysis.py`)
-- Two-stage models: a binary model (disaster / no disaster) and a multi-class natural disaster model
-- Severity levels: Critical, High, Medium, Low (mapped to National Disaster, Emergency, Risk, Warning)
-- Every prediction is saved to a prediction history
+1. [About the Project](#-about-the-project)
+2. [Key Features](#-key-features)
+3. [System Architecture](#-system-architecture)
+4. [Tech Stack](#-tech-stack)
+5. [Project Structure](#-project-structure)
+6. [Getting Started](#-getting-started)
+7. [User Roles](#-user-roles)
+8. [API Reference](#-api-reference)
+9. [Security](#-security)
+10. [Screenshots](#-screenshots)
+11. [Future Improvements](#-future-improvements)
+12. [Team](#-team)
+13. [License](#-license)
 
-### Confirm-Before-Send Alerts
-- Detections with confidence of 70% or more are placed in a pending queue
-- A human must **Confirm** or **Reject** the alert
-- Only a confirmed alert sends SMS and email to the admin and to all active authorities
-- Duplicate alerts for the same disaster and city within 10 minutes are skipped
-- Confirmed alerts are stored in MongoDB
+---
 
-### Emergency Tools
-- SOS button that sends the user's location by SMS and email
-- IP-based real location detection
-- Location tracking and history
-- Nearby help, first aid guide, and offline page
-- Sensor monitoring and storm / weather risk check (OpenWeather API)
-- Satellite disaster data (fires, earthquakes, floods, cyclones)
-- QR code so the app can be opened quickly on a phone
-- PWA support (service worker and manifest)
+## 📖 About the Project
 
-### Authentication and Security
-- Signup, login, logout, and forgot password (new password is sent by email)
-- The first account created automatically becomes **Admin**
-- Roles: `Admin`, `NDMA`, `Rescue 1122`, `Public User`
-- Password hashing, CSRF protection, rate limiting, secure session cookies, and security headers
-- Audit log of important actions
+Natural disasters such as floods, fires, earthquakes and storms cause heavy loss of life every year, and response is often delayed because information reaches the authorities too late.
 
-### Admin Panel (`/admin`)
-- User management (change roles, activate / deactivate accounts), Admin only
-- Rescue team management
+This project is a **Final Year Project (FYP)** that tackles the problem with Artificial Intelligence. A user uploads an image, and a trained deep learning model decides whether it shows a disaster, which type it is, and how severe it is. Instead of blindly sending alerts, the system uses a **confirm-before-send** workflow: a human reviews the AI's detection first, and only then are SMS and email alerts sent to the authorities. This prevents false alarms while keeping response time short.
+
+### Objectives
+
+- Detect and classify natural disasters from images using AI
+- Reduce false alarms through human confirmation
+- Notify authorities (NDMA, Rescue 1122, Police, Hospitals, Army) by SMS and email
+- Give citizens emergency tools such as SOS, nearby help and first aid
+- Give administrators a complete management and analytics panel
+
+---
+
+## ✨ Key Features
+
+### 🤖 AI Disaster Detection
+- Two-stage model: a **binary model** (disaster / no disaster) followed by a **multi-class model** that identifies the disaster type
+- Severity levels: **Critical, High, Medium, Low**
+- Estimated affected radius, displaced population and help needed
+- Every prediction is stored in the prediction history
+
+### 🔔 Confirm-Before-Send Alerts
+- Detections with **70% or higher confidence** go into a pending queue
+- A human **confirms or rejects** each alert
+- Only confirmed alerts trigger SMS and email to the admin and all active authorities
+- Duplicate alerts for the same disaster and city within 10 minutes are skipped automatically
+
+### 🆘 Emergency Tools
+- One-tap **SOS** with GPS location by SMS and email
+- Automatic IP-based location detection and location history
+- Nearby help, first aid guide and offline page
+- QR code to open the app instantly on a phone
+- Installable **PWA** with service worker
+
+### 🛰️ Live Monitoring
+- Sensor readings and analysis
+- Storm risk from live weather data (OpenWeather API)
+- Satellite data for fires, earthquakes, floods and cyclones
+
+### 🛡️ Admin Panel
+- User and role management
+- Rescue team management and status tracking
 - Authorities management (who receives alerts)
-- Notification center
-- Disaster history and analytics
-- AI prediction history
-- Weather and satellite monitoring
-- Image gallery
-- Audit logs, Admin only
-- PDF and Excel report export
+- Notification broadcast center
+- Disaster history and analytics charts
+- AI prediction history and image gallery
+- Audit logs
+- **PDF and Excel report export**
 
 ---
 
-## Tech Stack
+## 🏗️ System Architecture
 
-| Area | Technology |
-|------|------------|
-| Backend | Python, Flask |
-| AI / ML | TensorFlow / Keras, TFLite, scikit-learn |
-| Databases | SQLite (users, teams, logs) via Flask-SQLAlchemy, MongoDB (alerts, locations) |
-| Cloud | Firebase Realtime Database |
-| Security | Flask-Limiter, Werkzeug password hashing, CSRF tokens |
-| Reports | ReportLab (PDF), OpenPyXL (Excel) |
-| Other | Requests, geocoder, qrcode, python-dotenv |
+```mermaid
+flowchart TD
+    A[User uploads image] --> B[Flask /predict]
+    B --> C{AI Model<br/>cascade_predict}
+    C -- Not a disaster --> D[Show: Normal / Safe]
+    C -- Disaster, confidence below 70% --> E[Show low-confidence warning<br/>No alert sent]
+    C -- Disaster, confidence 70% or more --> F[Queue pending alert]
+    F --> G{Human review}
+    G -- Reject --> H[Alert cancelled<br/>Nothing sent]
+    G -- Confirm --> I[send_authority_alerts]
+    I --> J[SMS and Email<br/>to authorities]
+    I --> K[(MongoDB<br/>alert history)]
+    B --> L[(SQLite<br/>prediction history)]
+```
 
 ---
 
-## Project Structure
+## 🧰 Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| **Backend** | Python, Flask |
+| **AI / ML** | TensorFlow / Keras, TensorFlow Lite, scikit-learn |
+| **Databases** | SQLite (users, teams, logs), MongoDB (alerts, locations), Firebase Realtime Database |
+| **Frontend** | HTML, CSS, JavaScript (Jinja2 templates), PWA |
+| **Security** | Flask-Limiter, Werkzeug password hashing, CSRF tokens |
+| **Reports** | ReportLab (PDF), OpenPyXL (Excel) |
+| **External APIs** | OpenWeather, IP geolocation (ipapi.co) |
+| **Utilities** | Requests, geocoder, qrcode, python-dotenv |
+
+---
+
+## 📂 Project Structure
 
 ```
 Disaster-backend/
-├── app.py                    # Main Flask application (routes, auth, admin, alerts)
+│
+├── app.py                    # Main Flask app: routes, auth, admin panel, alerts
 ├── admin.py                  # Admin logic
 ├── ai_analysis.py            # AI prediction (cascade_predict)
 ├── alert_module.py           # SMS and email sending
 ├── sensor_data.py            # Sensor readings and storm analysis
 ├── satellite.py              # Satellite disaster data
 ├── qr_generator.py           # QR code and local IP helper
-├── disaster_binary.keras     # Binary model (disaster / no disaster)
-├── natural_disaster.keras    # Multi-class natural disaster model
-├── model.tflite              # TFLite model
-├── disaster_app/assets/      # Model for the mobile app
+│
+├── disaster_binary.keras     # Model 1: disaster / no disaster
+├── natural_disaster.keras    # Model 2: disaster type classification
+├── model.tflite              # TFLite model (mobile)
+├── disaster_app/assets/      # Model used by the mobile app
+│
 ├── static/                   # Static files (QR image, manifest.json)
 ├── templates/                # HTML pages
 │   ├── index.html
@@ -87,107 +149,76 @@ Disaster-backend/
 │   ├── detect.html
 │   ├── emergency.html
 │   └── admin/                # Admin panel pages
-├── uploads/                  # Uploaded images (created automatically)
-├── requirements.txt
-├── pytest.ini
-└── run_app.bat               # Quick start for Windows
+│
+├── uploads/                  # Uploaded images (auto-created)
+├── requirements.txt          # Python dependencies
+├── pytest.ini                # Test configuration
+└── run_app.bat               # One-click start for Windows
 ```
 
 ---
 
-## Installation
+## 🚀 Getting Started
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/szia2945-hue/Disaster-backend.git
-   cd Disaster-backend
-   ```
+### Prerequisites
 
-2. **Create a virtual environment (recommended)**
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate        # Windows
-   source venv/bin/activate     # Linux / Mac
-   ```
+- Python 3.9 or higher
+- pip
+- A MongoDB database (local or MongoDB Atlas)
+- (Optional) Firebase project and OpenWeather API key
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Installation
 
-4. **Create a `.env` file** in the project root:
-   ```env
-   SECRET_KEY=your-long-random-secret-key
-   MONGO_URI=your-mongodb-connection-string
-   OPENWEATHER_API_KEY=your-openweather-api-key
-   SESSION_COOKIE_SECURE=false
-   ```
-   Set `SESSION_COOKIE_SECURE=true` only when the app runs behind HTTPS.
+**1. Clone the repository**
+```bash
+git clone https://github.com/szia2945-hue/Disaster-backend.git
+cd Disaster-backend
+```
 
-5. **(Optional) Firebase**: place your `firebase-key.json` in the project root.
+**2. Create and activate a virtual environment**
+```bash
+python -m venv venv
 
-   Also add your email and SMS credentials as required by `alert_module.py`.
+# Windows
+venv\Scripts\activate
 
----
+# Linux / macOS
+source venv/bin/activate
+```
 
-## Running the App
+**3. Install dependencies**
+```bash
+pip install -r requirements.txt
+```
 
-On Windows, double-click `run_app.bat`, or run:
+**4. Configure environment variables**
+
+Create a `.env` file in the project root:
+
+```env
+SECRET_KEY=your-long-random-secret-key
+MONGO_URI=your-mongodb-connection-string
+OPENWEATHER_API_KEY=your-openweather-api-key
+SESSION_COOKIE_SECURE=false
+```
+
+> Set `SESSION_COOKIE_SECURE=true` only when the app is served over HTTPS.
+> Add your email and SMS credentials as required by `alert_module.py`.
+> For Firebase, place your `firebase-key.json` in the project root.
+
+**5. Run the application**
 
 ```bash
 python app.py
 ```
 
-The server starts on port 5000:
+Or simply double-click **`run_app.bat`** on Windows.
 
-- Local: `http://127.0.0.1:5000`
-- Phone (same Wi-Fi): shown in the terminal, or scan the QR code at `/qr`
+The app runs at **http://127.0.0.1:5000**. The terminal also prints a mobile URL, and you can scan the QR code at `/qr` to open it on your phone (same Wi-Fi network).
 
-**First time:** open `/login` and sign up. The first account becomes the Admin.
+> 💡 **First run:** go to `/login` and sign up. The **first account created automatically becomes the Admin.**
 
----
-
-## Main Routes
-
-### Pages
-| Route | Description |
-|-------|-------------|
-| `/` | Home page |
-| `/detect` | Upload an image for AI detection |
-| `/emergency` | Emergency page (SOS, location) |
-| `/dashboard` | Dashboard (login required) |
-| `/sensors`, `/storm`, `/satellite` | Monitoring pages |
-| `/nearby`, `/fristaid`, `/offline` | Help pages |
-| `/qr` | QR code for mobile access |
-| `/admin` | Admin panel (Admin / NDMA / Rescue 1122) |
-
-### API
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/signup` | Create an account |
-| POST | `/api/login` | Log in |
-| POST | `/api/logout` | Log out |
-| POST | `/api/forgot-password` | Reset password by email |
-| GET | `/api/me` | Current logged-in user |
-| POST | `/predict` | Upload an image and get an AI prediction |
-| GET | `/api/pending-alerts` | List alerts waiting for confirmation |
-| POST | `/confirm-alert/<id>` | Confirm an alert and send SMS / email |
-| POST | `/reject-alert/<id>` | Reject an alert (nothing is sent) |
-| POST | `/sos` | Send an SOS alert |
-| GET | `/get-location` | Get the current location |
-| POST | `/location-update` | Save a location update |
-| GET | `/get-location-history` | Recent location history |
-| GET | `/dashboard-data` | Latest confirmed alerts |
-| GET | `/sensor-status` | Sensor readings and analysis |
-| GET | `/storm-check` | Storm risk from weather data |
-| GET | `/satellite-data` | Satellite disaster data |
-| POST | `/push-notify` | Save a push notification |
-| GET | `/notification-history` | Recent notifications |
-| GET | `/api/notifications/recent` | Recent notifications (logged-in users) |
-
----
-
-## Running Tests
+### Running Tests
 
 ```bash
 pytest
@@ -195,14 +226,133 @@ pytest
 
 ---
 
-## Important Notes
+## 👥 User Roles
 
-- **Pending alerts are stored in memory.** If the server restarts, queued alerts are lost.
-- Never upload `.env` or `firebase-key.json` to GitHub. Keep them in `.gitignore`.
-- Rate limits are applied: for example, 20 predictions per hour and 8 login attempts per minute.
+| Role | Access |
+|------|--------|
+| **Admin** | Full control: users, roles, audit logs, and everything below |
+| **NDMA** | Admin panel: teams, authorities, notifications, history, analytics, reports |
+| **Rescue 1122** | Same staff access as NDMA |
+| **Public User** | Detection, emergency tools and dashboard |
 
 ---
 
-## License
+## 📡 API Reference
 
-Add your license here (e.g. MIT).
+### Authentication
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/signup` | Create an account |
+| POST | `/api/login` | Log in |
+| POST | `/api/logout` | Log out |
+| POST | `/api/forgot-password` | Reset password by email |
+| GET | `/api/me` | Get the current user |
+
+### Detection and Alerts
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/predict` | Upload an image and get the AI prediction |
+| GET | `/api/pending-alerts` | List alerts waiting for confirmation |
+| POST | `/confirm-alert/<id>` | Confirm an alert and send SMS / email |
+| POST | `/reject-alert/<id>` | Reject an alert (nothing is sent) |
+| GET | `/dashboard-data` | Latest confirmed alerts |
+
+### Emergency and Monitoring
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/sos` | Send an SOS alert |
+| GET | `/get-location` | Detect the current location |
+| POST | `/location-update` | Save a location update |
+| GET | `/get-location-history` | Recent location history |
+| GET | `/sensor-status` | Sensor readings and analysis |
+| GET | `/storm-check` | Storm risk from weather data |
+| GET | `/satellite-data` | Satellite disaster data |
+| POST | `/push-notify` | Save a push notification |
+| GET | `/notification-history` | Recent notifications |
+
+### Admin Panel (staff roles)
+| Route | Description |
+|-------|-------------|
+| `/admin` | Overview |
+| `/admin/users` | User management (Admin only) |
+| `/admin/teams` | Rescue teams |
+| `/admin/authorities` | Authorities who receive alerts |
+| `/admin/notifications` | Notification center |
+| `/admin/history` | Disaster history |
+| `/admin/analytics` | Analytics charts |
+| `/admin/predictions` | AI prediction history |
+| `/admin/weather` | Weather forecasting |
+| `/admin/satellite-monitor` | Satellite monitoring |
+| `/admin/gallery` | Uploaded image gallery |
+| `/admin/audit-logs` | Audit logs (Admin only) |
+| `/admin/reports` | Export PDF / Excel reports |
+
+---
+
+## 🔐 Security
+
+- Passwords are hashed with Werkzeug (never stored in plain text)
+- **CSRF protection** on all state-changing admin requests
+- **Rate limiting** on login, signup, prediction and SOS endpoints
+- HTTP-only, SameSite session cookies with an 8-hour lifetime
+- Role-based access control (RBAC) on all admin routes
+- Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`)
+- Full **audit log** of important actions
+- Secure filenames and file type checks for image uploads
+
+---
+
+## 📸 Screenshots
+
+> Add your screenshots in a `screenshots/` folder and update the paths below.
+
+| Home Page | AI Detection |
+|:---------:|:------------:|
+| ![Home](screenshots/home.png) | ![Detect](screenshots/detect.png) |
+
+| Confirm Alert | Admin Dashboard |
+|:-------------:|:---------------:|
+| ![Confirm](screenshots/confirm.png) | ![Admin](screenshots/admin.png) |
+
+| Analytics | Mobile View |
+|:---------:|:-----------:|
+| ![Analytics](screenshots/analytics.png) | ![Mobile](screenshots/mobile.png) |
+
+---
+
+## 🔮 Future Improvements
+
+- Store pending alerts in a database so they survive a server restart
+- Real-time video and CCTV stream analysis
+- Native mobile app using the included TFLite model
+- Multi-language support (English / Urdu)
+- Predictive models using historical disaster and weather data
+- Deployment on a cloud server with HTTPS
+
+---
+
+## 🎓 Team
+
+| | |
+|---|---|
+| **Project Title** | AI-Based Disaster Detection & Emergency Response System |
+| **Developer(s)** | _Your Name_ (Roll No: _XXXX_) |
+| **Supervisor** | _Supervisor Name_ |
+| **Department** | _Department of Computer Science_ |
+| **University** | _Your University Name_ |
+| **Session** | _2022 - 2026_ |
+
+---
+
+## 📄 License
+
+This project was developed for academic purposes as a Final Year Project.
+Licensed under the **MIT License**. See the `LICENSE` file for details.
+
+---
+
+<div align="center">
+
+⭐ If you found this project useful, please give it a star!
+
+</div>
